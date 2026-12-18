@@ -1,0 +1,17 @@
+/* Front Street has one fixed gate for the player's image and the RGB-D camera. */
+body.show27{background:#071314;--bar:0px}
+body.show27 :is(header,#hud,#brushbar,#hint19,#alarm19,#pilot19,#cabTip20){display:none!important}
+body.show27 #scene{left:50%;top:50%;width:min(100vw,192.92605dvh);height:min(51.833333vw,100dvh);transform:translate(-50%,-50%);background:#17272c}
+body.show27.directed27 #scene{cursor:default;pointer-events:none}
+body.show27 #boot{z-index:250}
+body.show27 #boot div{max-width:min(36rem,80vw)}
+body.show27 #boot div:after{content:"";display:block;margin:25px auto 0;height:2px;width:130px;background:linear-gradient(90deg,transparent,#f6b654,transparent);animation:line27 1.35s ease-in-out infinite}
+@keyframes line27{0%,100%{transform:scaleX(.25);opacity:.38}50%{transform:scaleX(1);opacity:1}}
+#rejoin27{z-index:6;position:fixed;top:calc(var(--bar) + 23px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#10282bf5;color:#fff6e1;border:1px solid #e7eae838;border-radius:10px;padding:7px 8px 7px 14px;font:600 13px/1.3 system-ui}
+#rejoin27[hidden]{display:none}
+#rejoin27 button{background:#ffc05b;color:#12292b;font:inherit;border:0;border-radius:6px;padding:9px;white-space:nowrap}
+@media(max-width:960px){#rejoin27{top:auto;bottom:130px;left:50%;max-width:90vw}#rejoin27 span{display:none}}
+@media(max-width:650px){.contract24 .shift25{max-height:calc(100% - var(--g,16px) - 246px)}}
+@media(prefers-reduced-motion:reduce){body.show27 #boot div:after{animation:none}}
+/* Keep the instructions readable even while the ready view is paused. */
+body.show27 .feature27[data-phase=ready] .f27-plan{transition:none;transform:none;opacity:1;color:#f6efdc}

@@ -1,0 +1,34 @@
+header a.brand{color:inherit;text-decoration:none}
+header a.brand:hover{color:var(--sun)}
+body.ops23 :is(#work,#readout,.under,#destination17,#closures17,.test19,#lab15 .select16:has(#drive17),#lab15 .info16:has(#modelChoice16)){display:none!important}
+#task23{position:absolute;left:var(--g);top:var(--g);padding:19px;width:250px;pointer-events:auto;max-height:calc(100dvh - 180px);overflow:auto;scrollbar-width:thin;font-size:13px;color:#f5f5eb}
+#task23 small{display:flex;justify-content:space-between;letter-spacing:.11em;font-size:10px;color:#adc4c0}
+#task23 h2{color:inherit;font-size:25px;letter-spacing:-.035em;margin:7px 0 10px;line-height:1.13}
+#task23 p{font-size:13px;color:#c2d4d0;line-height:1.44;margin:12px 0}
+#task23 :is(.roads,.pair){display:flex;gap:5px}
+#task23 button,#task23 a{font-family:inherit;font-size:12px;font-weight:600;color:#e5eeeb;background:#f4ffff0e;border:1px solid #e4f4f225;display:flex;align-items:center;justify-content:center;padding:9px 0;height:auto;flex:1;cursor:pointer;border-radius:6px;text-decoration:none}
+#task23 .roads button{color:#9fb4b0;padding:6px 0;font-size:11px}
+#task23 .roads .here{background:#ffbe54;color:#162e31}
+#task23 .roads .done{background:#85d3bd36;color:#abf1d3}
+#task23 .roads button[disabled]{cursor:default;opacity:1}
+#task23 .mass{border-block:1px solid #dff5ef25;padding:8px 0;margin:13px 0}
+#task23 .mass div{display:flex;justify-content:space-between;padding:5px 0;color:#acc3bf}
+#task23 b{font-variant-numeric:tabular-nums;color:#fff9eb}
+#task23 button:not(:disabled):hover,#task23 a:hover{background:#466260;color:white}
+#task23 .pair+.pair{margin-top:6px}
+.ops23 #cycle{background:#ffc159;color:#182e2d;min-width:178px!important}
+.ops23 #cycle.on{background:var(--card);color:var(--paper)}
+body.ops23:not(.inCab19) #lab15{max-height:calc(100dvh - var(--bar) - 98px)}
+body.ops23 #lab15 .select16:has(#policy16){display:none}
+body.ops23 .viewTools{left:50%;right:auto;transform:translateX(-50%)}
+@media(max-width:990px),(max-height:720px){#task23{width:198px;padding:12px}#task23 h2{font-size:21px}#task23 p{font-size:12px}#task23 .mass{padding:4px 0}#task23 .roads button{font-size:10px}}
+@media(max-width:730px){.ops23 #lab15{display:none}body.ops23 .viewTools{right:var(--g);left:auto;transform:none}body.ops23.showSensors #task23{display:none}body.ops23.showSensors #lab15{display:block}}
+body.ops23.inCab19 #task23{display:none}
+.mobile23{display:none}@media(max-width:730px){.mobile23{display:flex}}
+#place23{align-items:center;margin-top:9px;text-align:center;color:#d7e6df;font-size:12px}
+#place23[hidden]{display:none!important}
+#place23 button{padding:3px 0;font-size:15px;max-width:32px}
+#place23 span{flex:1}
+#place23 button:disabled{opacity:.4;cursor:default}
+#task23 button:focus-visible,header a.brand:focus-visible{outline:2px solid #ffbd54;outline-offset:2px}
+.ops23 #route16{cursor:crosshair}

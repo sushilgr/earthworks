@@ -1,0 +1,88 @@
+/* Earthworks, Pier 23: shift board. Every rule needs .shift25.
+   Layout: shift tally, sensor status with the scan action, then the work queue, which is the part that scrolls. */
+.shift25{
+  --ivory:#f8f5ec;--ink:#12282b;--amber:#ffc04a;--steel:#8fb4c8;--soft:#cbdad6;--mint:#a9e6bd;
+  --display:'DIN Condensed','Bahnschrift SemiBold Condensed',Bahnschrift,'Avenir Next Condensed','Arial Narrow',sans-serif;
+  position:absolute;right:var(--g,20px);top:calc(var(--g,20px) + 52px);width:264px;max-height:calc(100% - var(--g,20px) - 168px);
+  display:flex;flex-direction:column;box-sizing:border-box;padding:10px 14px 14px;pointer-events:auto;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#92b3ad70 transparent;
+  color:var(--ivory);background:linear-gradient(200deg,#17343af7,#0f2529f2);border:1px solid #ffffff21;border-radius:12px;box-shadow:0 5px 18px #07161730;
+  font:500 13px/1.4 'Avenir Next',Avenir,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;text-align:left;overflow-wrap:anywhere;
+  user-select:none;-webkit-user-select:none;
+}
+.edit .shift25{display:none}
+.shift25 *{box-sizing:border-box}
+.shift25 [hidden]{display:none!important}
+
+.shift25 .s25-head{display:flex;align-items:center;gap:8px;flex:none}
+.shift25 .s25-title{flex:1;min-width:0;margin:0;padding-top:.16em;font:700 24px/1 var(--display);letter-spacing:0;color:var(--ivory)}
+.shift25 .s25-brief{flex:none;font-size:12.5px;font-weight:600;color:var(--amber);font-variant-numeric:tabular-nums}
+.shift25 .s25-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;margin-top:8px;padding-top:10px;border-top:1px solid #8fb4c880}
+
+.shift25 .s25-tally{display:flex;gap:18px;flex:none;align-items:baseline;font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums}
+.shift25 .s25-tally b{font:700 28px/.8 var(--display);color:var(--ivory);margin-right:4px}
+.shift25 .s25-now{flex:none;margin:7px 0 0;padding-left:10px;border-left:2px solid var(--amber);font-size:13px;line-height:1.35;font-weight:600;color:var(--ivory);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+
+.shift25 .s25-part{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;min-height:28px;margin-top:11px;font-size:12.5px;font-weight:600;color:var(--steel)}
+.shift25 .s25-part span{font-variant-numeric:tabular-nums}
+.shift25 .s25-line{flex:none;margin:1px 0 0;font-size:13px;line-height:1.38;color:var(--ivory);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.shift25 .s25-meta{color:var(--soft);font-size:12.5px;font-variant-numeric:tabular-nums}
+
+.shift25 button{
+  display:flex;align-items:center;justify-content:center;gap:7px;flex:none;min-width:0;min-height:38px;margin:0;padding:5px 8px;
+  border:1px solid #d9ece64d;border-radius:8px;background:#ffffff0d;color:var(--ivory);font:600 13.5px/1.2 'Avenir Next',Avenir,-apple-system,sans-serif;
+  white-space:nowrap;text-align:center;cursor:pointer;transform:none;transition:background-color .15s;touch-action:manipulation;pointer-events:auto;
+}
+.shift25 button:hover{background:#ffffff24}
+.shift25 button:active{background:#ffffff30;transform:none}
+.shift25 button:focus-visible{outline:2px solid var(--ivory);outline-offset:1px}
+.shift25 button:disabled{opacity:1;cursor:default;color:#8ba4a2;border-color:#d9ece624;background:none}
+.shift25 button.s25-main:not(:disabled){background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.shift25 button.s25-main:not(:disabled):hover{background:#ffd27c}
+.shift25 button.s25-scan{min-height:42px;margin-top:9px;font-size:14px}
+.shift25 button.s25-run{margin-top:8px}
+.shift25 button.s25-run[aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+.shift25 button.s25-text{min-height:28px;margin-right:-6px;padding:2px 6px;border-color:transparent;background:none;color:var(--soft);font-size:12.5px;gap:5px}
+.shift25 button.s25-text:hover{background:#ffffff1c;color:var(--ivory)}
+.shift25 button.s25-icon{width:28px;min-height:28px;height:28px;padding:0;border-color:transparent;background:none;color:var(--soft)}
+.shift25 button.s25-icon:hover{background:#ffffff1c;color:var(--ivory)}
+.shift25 button.s25-icon:disabled{color:#5c7a7a;background:none}
+.shift25 .s25-head .s25-icon{margin-right:-6px}
+.shift25 .s25-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none;margin-top:8px}
+.shift25 svg{display:block;flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shift25 .s25-icon svg{width:16px;height:16px}
+
+.shift25 .s25-list{flex:0 1 auto;min-height:52px;margin:0;padding:0;list-style:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#92b3ad70 transparent;
+  border-top:1px solid #ffffff1c}
+.shift25 .s25-list:has(.s25-job:nth-child(2)){min-height:88px}
+.shift25 .s25-list:has(.s25-job:nth-child(3)){min-height:118px}
+.shift25 .s25-job{display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 0;border-bottom:1px solid #ffffff1c}
+.shift25 .s25-job>svg{color:var(--amber)}
+.shift25 .s25-what{flex:1;min-width:0}
+.shift25 .s25-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600;line-height:1.25;color:var(--ivory)}
+.shift25 .s25-sub{display:block;font-size:12px;line-height:1.3;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shift25 .s25-move{display:flex;flex:none;margin-right:-6px}
+.shift25 .s25-move .s25-icon{width:25px}
+.shift25 .s25-empty{flex:none;margin:0;padding:9px 0;border-top:1px solid #ffffff1c;border-bottom:1px solid #ffffff1c;font-size:12.5px;color:var(--soft)}
+.shift25 .s25-saved{font-weight:500;color:var(--soft);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shift25 .s25-pair.s25-site{margin-top:2px}
+.shift25 .s25-site button{min-height:34px;font-size:13px}
+
+@media (min-width:1600px){.shift25{width:280px}}
+@media (max-width:1120px),(max-height:790px){.shift25{width:240px;padding:8px 12px 12px}.shift25 .s25-part{margin-top:8px}.shift25 button.s25-scan{min-height:38px}
+  .shift25 .s25-pair button{gap:5px;padding:4px;font-size:13px}.shift25 .s25-pair svg{width:15px;height:15px}}
+/* Below 800 px the bottom controls wrap onto two rows. */
+@media (max-width:800px){.shift25{max-height:calc(100% - var(--g,20px) - 204px)}}
+@media (max-height:620px){
+  .shift25 .s25-body{margin-top:5px;padding-top:7px}.shift25 .s25-tally b{font-size:22px}.shift25 .s25-line{-webkit-line-clamp:1}
+  .shift25 button{min-height:34px}.shift25 button.s25-scan{min-height:36px;margin-top:6px}.shift25 .s25-part{margin-top:5px}
+}
+@media (max-width:650px){
+  .shift25{width:184px;padding:7px 10px 10px;font-size:12.5px}
+  .shift25 .s25-title{font-size:21px}.shift25 .s25-tally{gap:12px}.shift25 .s25-tally b{font-size:22px}
+  .shift25 .s25-pair{grid-template-columns:1fr;gap:6px}.shift25 button{font-size:13px}
+  .shift25 .s25-job{flex-wrap:wrap;gap:0 7px}.shift25 .s25-what{flex-basis:calc(100% - 26px)}.shift25 .s25-move{margin-left:auto}
+  .shift25 .s25-list:has(.s25-job:nth-child(2)){min-height:118px}
+}
+@media (prefers-reduced-motion:reduce){.shift25 button{transition:none}}

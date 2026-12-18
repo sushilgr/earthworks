@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142d30">
+<title>Earthworks · Training yard</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23152e30'/%3E%3Cpath d='M4 9H26L23 13H4M4 16H21L18 20H4M4 23H16L13 27H4' fill='%23ffbb38'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="Crane and demolition site. Drag to orbit, scroll to zoom."></canvas>
+<header>
+ <a class="brand" style="text-decoration:none;color:inherit" href="./start.html" title="Earthworks main menu"><svg viewBox="0 0 38 28"><path d="M2 2h34l-5 6H2zm0 9h27l-5 6H2zm0 9h20l-5 6H2z" fill="currentColor"/></svg>Earthworks</a>
+ <i class="divider"></i><span class="where"><strong>Training yard</strong> &nbsp; / &nbsp; Demolition yard</span>
+ <div class="fill"></div>
+ <span class="perf" title="Measured animation frames each second"><i></i><span id="hz">—</span> FPS</span>
+ <button id="sound" aria-label="Enable sound" title="Sound · Y"></button>
+ <button id="help" aria-label="Controls" title="Controls · ?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2c-1 .7-2 1-2 2.7M12 17h.01"/></svg></button>
+ <button id="config" title="Configure building · C"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Configure site</span></button>
+</header>
+<main id="hud">
+ <section class="mission pane">
+  <div class="row"><small id="label">01 / FULL SWING</small><span id="stars" aria-label="0 of 3 stars">★★★</span></div>
+  <h1 id="objective">Open the facade</h1>
+  <p id="goal"></p>
+  <div class="meter"><i id="progress"></i></div>
+  <div class="row small"><span id="pieces"></span><span id="target"></span></div>
+ </section>
+ <div class="viewTools pane">
+   <button id="camera" title="Cycle cameras · V"><svg viewBox="0 0 24 24"><path d="M9 5h6l2 3h4v11H3V8h4Z"/><circle cx="12" cy="13" r="3.4"/></svg><span id="viewName">Orbit</span></button>
+   <button id="slow" title="Quarter speed · X">1×</button>
+   <button id="pause" aria-label="Pause" title="Pause · Space"></button>
+   <button id="restart" aria-label="Reset site" title="Reset site · R"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+ </div>
+ <div id="readout" class="pane"><small id="hitTitle">IMPACT 01</small><div><b id="energy">0.0</b> kJ <span id="incidence">0°</span></div><p id="damage"></p></div>
+ <div id="note" role="status"></div>
+ <div id="flight">
+  <div class="switches pane">
+   <div><span>Slew</span><div><button data-key="u" title="Slew left">U</button><button data-key="o" title="Slew right">O</button></div></div>
+   <div><span>Boom</span><div><button data-key="q" title="Raise boom">Q</button><button data-key="a" title="Lower boom">A</button></div></div>
+   <div><span>Hoist</span><div><button data-key="w" title="Wind in">W</button><button data-key="s" title="Pay out">S</button></div></div>
+  </div>
+  <button id="draw" data-key="f"><span id="load"></span><kbd>F</kbd><div><strong id="drawTitle">Hold to draw</strong><span id="drawHint">Release to strike</span></div><svg viewBox="0 0 32 32"><path d="M6 23q9 8 20-1m-4 0 4-.2.7 4M10 3l8 12"/><circle cx="20" cy="18" r="4" fill="currentColor"/></svg></button>
+  <button class="pane" id="cycle" title="Run automatic cycle · T"><svg viewBox="0 0 24 24"><path d="M6 4l13 8L6 20z" fill="currentColor"/></svg><span>Watch demo</span></button>
+ </div>
+ <div class="under"><span id="siteSpec"></span><span id="lineSpec"></span></div>
+</main>
+<dialog id="designer">
+ <form method="dialog" id="plan">
+  <div class="row"><h2>Configure site</h2><button class="close" type="button" aria-label="Close planner">×</button></div>
+  <div class="blueprint"><canvas id="blueprint" width="780" height="270"></canvas><span id="blueLabel"></span></div>
+  <h3>Technique</h3>
+  <div id="modes" class="options"><button type="button">Full swing</button><button type="button">Controlled</button><button type="button">Vertical drop</button></div>
+  <h3>Material</h3>
+  <div id="types" class="options"><button type="button"><i></i>Mixed</button><button type="button"><i></i>Brick</button><button type="button"><i></i>Concrete</button></div>
+  <div class="counters"><div class="stepper">Floors<span><button type="button" aria-label="Fewer floors" data-adjust="floors" data-n="-1">−</button><output id="floors"></output><button type="button" aria-label="More floors" data-adjust="floors" data-n="1">+</button></span></div><div class="stepper">Bays<span><button type="button" aria-label="Fewer bays" data-adjust="bays" data-n="-1">−</button><output id="bays"></output><button type="button" aria-label="More bays" data-adjust="bays" data-n="1">+</button></span></div></div>
+  <label class="seed">Fracture seed<input type="number" id="seed" required min="1" max="9999" step="1"><button type="button" id="shuffle" title="Randomize seed" aria-label="Randomize seed"><svg viewBox="0 0 24 24"><path d="M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-4m4-6c1-1 2-2 4-2h3m-3-3 3 3-3 3"/></svg></button></label>
+  <div class="confirm"><button type="button" class="cancel">Cancel</button><button id="build">Rebuild site &nbsp; →</button></div>
+ </form>
+</dialog>
+<dialog id="guide"><div class="row"><h2>Crane controls</h2><button class="close" aria-label="Close">×</button></div>
+ <p>Hold <b>F</b> for about three seconds, then let go. Watch the wall as the ball swings back. Repeated hits can extend cracks before a piece breaks free.</p>
+ <section id="shortcuts"></section>
+ <p>Choose a vertical drop to lift and release over a slab. Use controlled strikes for a small opening. Keep the same seed to compare your technique on the same layout.</p>
+ <button class="ok">Back to the yard</button>
+</dialog>
+<section id="boot"><div><small>EARTHWORKS &nbsp; / &nbsp; TRAINING YARD</small><h2 id="loading">Preparing the yard…</h2><p id="error"></p><button hidden id="retry" onclick="location.reload()">Reload</button></div></section>
+<script type="module" src="./fleet.js"></script>
+</body></html>

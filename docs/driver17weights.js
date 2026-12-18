@@ -1,0 +1,2 @@
+// Fit on production truck rollouts by Tests/driver17train.js.
+export const fitted={"steering":[4.80500026,1.9931094,5.8034509],"speed":{"creep":3.2,"forward":[4.64999994,-0.79049991,9e-8,-1.5e-7],"reverse":[3.29999999,-0.56099999,0,0],"bend":[3.04,-0.5168,0,0],"dock":[2.73840121,-0.11052189,0,0],"brake":[2.36581111,-0.26759674,-0.00197571,0.0024389],"dockBrake":[2.09761768,3e-8,0,0]},"coast":0.93,"id":"driver17-a7c2206bf62a"};

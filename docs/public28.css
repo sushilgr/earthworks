@@ -1,0 +1,76 @@
+#tour28{--fg:#f7f1df;--gold:#ffbc50;--edge:clamp(18px,3.6vw,72px);inset:0;position:fixed;z-index:39;pointer-events:none;background:linear-gradient(#061313d9,transparent 20%,transparent 55%,#071818d6 97%);color:var(--fg);font:500 17px/1.4 "Avenir Next",system-ui,sans-serif}
+#tour28[data-state=ready],#tour28[data-state=done]{background:linear-gradient(#051618c9,transparent 22%,#09181705 32%,#061819ed 100%),linear-gradient(64deg,#061b1ecc,transparent 60%)}
+#tour28 .top,#tour28 .foot{position:absolute;left:var(--edge);right:var(--edge);display:flex;gap:18px;align-items:center;top:calc(var(--edge)*.65)}
+#tour28 .foot{top:auto;bottom:var(--edge);align-items:flex-end;justify-content:space-between}
+#tour28 :is(a,button),#dock28 button{font:600 15px/1.2 "Avenir Next",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#0c2428d9;color:var(--fg);min-height:45px;border:1px solid #e2ebda55;padding:0 17px;border-radius:4px;text-decoration:none;pointer-events:auto;cursor:pointer}
+#tour28 .top a:first-child{font:700 32px/1 "DIN Condensed","Arial Narrow",sans-serif;padding:0;background:none;border:0}
+#tour28 i{background:repeating-linear-gradient(var(--gold) 0 5px,transparent 5px 7px);display:inline-block;width:28px;height:19px;transform:skew(-28deg);clip-path:polygon(0 0,100% 0,63% 100%,0 100%)}
+#tour28 :is(.top span,small){text-transform:uppercase;font-weight:650;letter-spacing:.115em;font-size:13px}
+#tour28 .top button{margin-left:auto}
+#tour28 small{color:var(--gold)}
+#tour28 h1{margin:.1em 0 0;font:700 clamp(40px,4.55vw,83px)/1.02 "DIN Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em;color:var(--fg)}
+#tour28 p{max-width:560px;margin:.4em 0 0;font-size:clamp(16px,1.22vw,21px);color:var(--fg)}
+#tour28:is([data-state=ready],[data-state=done]) h1{font-size:clamp(54px,8vw,150px)}
+#tour28 .actions{display:flex;gap:8px;flex:none}
+#tour28 button.primary{background:var(--gold);border-color:var(--gold);color:#0c2024;min-width:150px}
+#tour28 .meter{height:4px;left:0;right:0;bottom:0;position:absolute}
+#tour28 .meter b{display:block;height:100%;background:var(--gold);transform-origin:0 50%;transition:transform .16s linear}
+#tour28 .curtain{position:absolute;inset:0;background:#0c2024;opacity:0;transition:opacity .26s ease}
+#tour28.cut .curtain{opacity:1}
+#tour28 [hidden],#dock28 [hidden]{display:none!important}
+#tour28 :is(button,a):hover,#dock28 button:hover{filter:brightness(1.25);border-color:white}
+#tour28 :focus-visible,#dock28 :focus-visible{outline:3px solid white;outline-offset:3px}
+@media(max-width:1050px){#tour28 .foot{flex-direction:column;align-items:flex-start}#tour28 .actions{flex-wrap:wrap}#tour28 .top span{display:none}#tour28 .top{gap:7px}#tour28 :is(button,a){padding:0 12px;font-size:14px}#tour28 .top a:first-child{font-size:23px}}
+@media(max-width:545px){#tour28 :is(button,a){min-height:40px;font-size:12px;padding:0 8px}#tour28 button.primary{min-width:97px}#tour28 h1{font-size:34px}#tour28 .foot{gap:10px}#tour28 .actions{gap:5px}#tour28 .top a:first-child i{width:19px}}
+@media(prefers-reduced-motion:reduce){#tour28 *{transition:none!important}}
+/* The site controls start with the machine and two choices. The task board stays available. */
+body.public28 header .where{display:inline;color:#ffc268;white-space:nowrap;font:650 13px "Avenir Next",system-ui}
+body.public28 header .brand{color:#f8f0de}
+body.public28:not(.lab28) :is(#work,#lab15):not(.edit){display:none!important}
+body.public28.tasks28:not(.lab28) #work{display:block!important}
+body.public28.tasks28.edit #work,body.public28.tasks28.inCab19 #work{display:none!important}
+#dock28{--fg:#f7f1df;position:absolute;left:var(--g,18px);top:var(--g,18px);pointer-events:auto;display:flex;gap:6px;color:var(--fg);align-items:flex-start;z-index:8}
+#dock28 button{padding:0 14px;min-height:40px;font-size:14px;background:#0c2428ee;box-shadow:0 3px 10px #061d2017}
+#dock28 button[aria-pressed=true]{background:#ffbc50;color:#0b2226}
+body.public28.tasks28 #dock28{left:calc(var(--g,18px) + 285px)}
+body.public28:is(.edit,.show27,.clean,.inCab19) #dock28{display:none!important}
+body.public28.hideKeys28 #flight .switches{display:none}
+body.public28.hideKeys28 #flight{width:auto}
+.public28 .inspector28{display:inline-flex;color:#f9c36b;font-weight:600;white-space:nowrap;text-decoration:none;border:1px solid #ffffff30;align-items:center;padding:9px 14px;border-radius:6px;font-size:14px}
+.public28 .inspector28:hover{background:#ffffff10}
+.public28.inCab19 .inspector28{display:none}
+.public28 #studio28{background:#10292c;color:#f6efdc;width:min(620px,94vw);padding:28px;max-height:92vh;overflow:auto;border:1px solid #ffffff2b;border-radius:12px}
+#studio28 h2{font:700 45px/1 'DIN Condensed',sans-serif;margin:12px 0}
+#studio28 .pick28{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+#studio28 button[data-tool]{display:block;text-align:left;height:auto;background:#ffffff08;color:#fbf3dd;border-radius:7px;border:1px solid #ffffff30;padding:16px}
+#studio28 button[data-tool]:hover{border-color:#ffbe59;background:#ffbe5910}
+#studio28 strong,#studio28 span{display:block}
+#studio28 strong{font-size:17px;color:#ffca78}
+#studio28 span,#studio28 p{font-size:14px;line-height:1.45;margin-top:5px;color:#d2ded9}
+#studio28 a{color:#ffca78}
+#studio28 .row{display:flex;justify-content:space-between}
+#studio28 .close{font-size:22px;width:34px}
+@media(max-width:1500px){body.public28 header .where{display:none}.public28 .inspector28{font-size:12px;padding:8px}.public28.lab28 .perf{display:none}}
+@media(max-width:1240px){body.public28.lab28 header nav button span{display:none}.public28.lab28 #map25{display:none}body.public28.tasks28 #dock28{left:245px}}
+@media(max-width:930px){body.public28.lab28 .inspector28{position:fixed;top:calc(var(--bar) + 9px);right:12px;background:#0c2024;z-index:10}.public28 header .perf{display:none}#dock28 button{min-height:34px;padding:0 9px;font-size:12px}#dock28{gap:4px}#dock28 button[data-short=keys]{display:none}}
+@media(max-width:700px){body.public28 header nav button span,.public28 #dock28 button[data-short=map],.public28.tasks28 #dock28 button[data-short=studio]{display:none}body.public28.tasks28 #dock28{left:206px}#studio28 .pick28{grid-template-columns:1fr}}
+
+#studio28 .pick28{grid-template-columns:repeat(2,minmax(0,1fr))}
+#studio28 button[data-tool]{white-space:normal;min-width:0;width:100%;overflow-wrap:break-word;line-height:1.3}
+body.public28 header .where{flex-shrink:0}
+body.public28 header button{flex-shrink:0}
+body.public28 header nav{flex-shrink:0}
+body.public28 header .inspector28{flex-shrink:0}
+body.public28 header .brand{flex-shrink:0}
+body.public28 :is(#tour28 button,#tour28 a){white-space:nowrap}
+body.public28 #tour28 button[aria-pressed=true][data-act=speed]{color:#ffc15e;border-color:currentColor}
+body.public28:not(.lab28).tasks28 #work{left:var(--g,18px)}
+body.public28.tasks28:not(.lab28) #dock28{left:calc(var(--g,18px) + 308px)}
+@media(max-width:1850px){body.lab28 #map25 span,body.lab28 header .perf{display:none}}
+@media(max-width:1710px){body.public28 header .where,body.public28 header .divider,body.public28 header .perf{display:none}}
+@media(max-width:1599px){body.public28 header nav button{padding:0 8px;gap:6px;font-size:13px}body.lab28 #optics18 span{display:none}}
+@media(max-width:1400px){body.public28 header :is(#cab19,#optics18,#sculpt) span{display:none}body.public28 header nav button{padding:0 6px}}
+@media(max-width:1300px){body.public28 header .brand{font-size:0;gap:0}body.lab28 header nav button span{display:none}body.lab28 #map25{display:block}}
+@media(max-width:1120px){body.public28 header #config span,body.public28 header nav button span{display:none}body.public28.tasks28:not(.lab28) #dock28{left:calc(var(--g,18px) + 234px)}#tour28 .actions{flex-wrap:wrap;max-width:95vw}}
+@media(max-width:880px){body.public28 header #map25,body.public28 header #optics18,body.public28:not(.lab28) header :is(#config,#sculpt){display:none}body.public28 header{gap:4px;padding:0 8px}.public28 header nav button{padding:0 5px}.public28.lab28 .inspector28{position:static;font-size:12px}#tour28 .actions{flex:none}}
+@media(max-width:690px){#studio28 .pick28{grid-template-columns:1fr}body.public28 header nav button{padding:0 5px}body.public28 header button{padding:0 6px}body.lab28 .inspector28{display:none}body.public28.tasks28 #dock28 button:not([data-short=tasks]){display:none}body.public28 header{overflow-x:auto}}

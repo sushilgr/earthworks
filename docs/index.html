@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142d30"><title>Earthworks · Construction, demolition and Physical AI</title>
+<meta name="description" content="Design a block, tear it down and coordinate a cleanup crew. Play the WebGPU simulation or watch the one-minute film.">
+<meta property="og:title" content="Earthworks · Construction, demolition and Physical AI">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Design a block, tear it down and coordinate a cleanup crew. Play the WebGPU simulation or watch the one-minute film.">
+<meta property="og:image" content="https://sushilgr.github.io/earthworks/cover.jpg">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="720">
+<meta property="og:url" content="https://sushilgr.github.io/earthworks/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sushilgr.github.io/earthworks/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='7' fill='%23142d30'/%3E%3Cpath d='M4 9H26L23 13H4M4 16H21L18 20H4M4 23H16L13 27H4' fill='%23ffbd45'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="canvas.css"><link rel="stylesheet" href="field23.css"><link rel="stylesheet" href="order24.css"><link rel="stylesheet" href="desk24.css"><link rel="stylesheet" href="shift25.css"><link rel="stylesheet" href="site25.css"><link rel="stylesheet" href="patrol26.css"><link rel="stylesheet" href="site26.css"><link rel="stylesheet" href="feature27.css"><link rel="stylesheet" href="cinema27.css"><link rel="stylesheet" href="./public28.css"></head>
+<body class="earth sandbox">
+<script>if(![...new URLSearchParams(location.search).keys()].some(k=>['play','lab','showcase','tour','seed','district','clearance','fleet','terrain','lot','perimeter','haul'].includes(k)))location.replace('./start.html')</script>
+<canvas id="scene" tabindex="0" aria-label="Live shared construction site. Drag to orbit or scroll to zoom."></canvas>
+<div role="tooltip" id="cabTip20" hidden></div>
+<header>
+<a href="./start.html" title="Choose experience" class="brand"><svg viewBox="0 0 38 28"><path d="M2 2h34l-5 6H2zm0 9h27l-5 6H2zm0 9h20l-5 6H2z" fill="currentColor"/></svg>Earthworks</a>
+<i class="divider"></i><span class="where">Public demo</span>
+<nav aria-label="Switch machine"></nav><div class="fill"></div>
+<span class="perf"><i></i><span id="hz">—</span> FPS</span>
+<button id="cab19" hidden title="Enter cab · Z"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 10l7 2m4 0 7-2m-9 4v7"/></svg><span>Cab</span></button>
+<div id="pilot19"><button id="switch19" title="Switch truck · 7 / 8"></button><button id="abs19" title="Toggle anti-lock braking for this truck">ABS</button><button id="tc19" title="Toggle traction control for this truck">TC</button><button id="auto19"></button><button id="run19"></button><button id="leave19" title="Exit cab · Esc">Exit cab</button></div>
+<button id="map25" aria-label="Block map" title="Block map"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>Map</span></button>
+<button id="optics18" title="Light and calibration" aria-label="Light and calibration"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Light &amp; sensors</span></button>
+<button id="sound" aria-label="Enable sound" title="Sound · Y"></button>
+<button id="help" aria-label="Controls" title="Controls · ?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2c-1 .7-2 1-2 2.7M12 17h.01"/></svg></button>
+<button id="sculpt" aria-label="Sculpt terrain" title="Sculpt terrain · B"><svg viewBox="0 0 24 24"><path d="M2 19 10 5l4 7 3-4 5 11H2Zm5-8 3 2 3-2"/></svg><span>Sculpt</span></button>
+<button id="config" aria-label="Design block" title="Design block · C"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Design block</span></button>
+</header>
+<div id="alarm19" role="status" hidden></div><div id="hint19"></div><main id="hud">
+<section class="mission pane" id="work">
+<div class="row"><small id="label">EARTHWORKS</small><span id="stars" aria-label="0 of 3 stars">★★★</span></div>
+<h1 id="objective">Break ground</h1>
+<button id="openMap" title="Choose any building · M"><span>Block map</span><span class="grow"></span><span id="mapCount">0 / 16</span><svg viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<canvas id="locator" width="430" height="309" aria-label="Buildings and live crane location"></canvas>
+<div id="routebar"><button id="backLot" aria-label="Previous address">‹</button><button id="goLot" title="Drive to this address"><b id="routeName"></b><span id="routeInfo"></span></button><button id="nextLot" aria-label="Next address">›</button></div>
+<button id="pavement" title="Inspect the street · N"><svg viewBox="0 0 24 24"><path d="M2 7h20v7H2zM5 14v5m14-5v5M8 7l-5 7m12-7-5 7m12-7-5 7"/></svg><span>Fixtures down</span><b id="fixtureCount"></b></button><div id="goals"></div><div id="freight" hidden><div class="row"><span id="routeStage"></span><b id="cargoWeight"></b></div><div id="haulPath"><i></i></div><div class="row"><small>LOADING</small><small>RECYCLING</small></div>
+<a id="switchSite17" target="_blank" rel="noopener" href="?clearance=1&amp;haul=1&amp;fleet=1&amp;district=1&amp;perimeter=1&amp;paused">Drive the perimeter ↗</a>
+<div id="dispatch15" hidden>
+ <button id="followA"><em>01</em> South road <b id="southState"></b></button>
+ <button id="followB"><em>02</em> East apron <b id="eastState"></b></button>
+ <button id="followG"><em>G</em> Grader <b id="gradeState"></b></button>
+ <div class="logline"><span>Next rut / limit</span><strong id="prediction"></strong></div>
+ <div class="logline"><span>Graded section</span><strong id="gradeResult"></strong></div></div>
+<div class="logline"><span id="storedLabel">In bunker</span><strong id="stockMass">0 kg</strong></div>
+<div class="logline"><span>Deepest rut</span><strong id="maxRut">0 mm</strong></div>
+<div class="logline" title="Estimated rut in the graded section from truck sensors and road moisture. The surveyed surface is withheld."><span id="wearLabel">Truck estimate</span><strong id="wearValue">After return</strong></div>
+<div id="axleStrip" aria-label="Suspension loads"><small>AXLES</small><div><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="bodyPitch"></span></div>
+<div class="tools14"><button id="pileView" title="View the recycling conveyor · 9">Stockpile <kbd>9</kbd></button><button id="logOut" title="Save 10 Hz JSON with future labels">Field log ↓</button></div></div><p id="taskTip"></p>
+</section>
+<section class="pane" id="lab15" hidden><button id="sensorsBack25">← Shift board</button>
+ <div class="fhead"><small>FLEET ROUTES</small><button id="view16">View LiDAR</button></div>
+ <div class="trucks17" role="group" aria-label="Inspect a truck"><button id="pickA" aria-pressed="true"><i></i>01 South</button><button id="pickB" aria-pressed="false"><i></i>02 East</button></div>
+ <div id="map16"><canvas id="route16" width="540" height="314" aria-label="South and east routes, live trucks and obstacles"></canvas></div>
+ <div id="lidar16" hidden><canvas id="radar16" width="540" height="314" aria-label="360 degree truck roof LiDAR"></canvas></div>
+ <div class="info16"><strong id="routeName16"></strong><span id="points16"></span></div>
+ <div class="select16"><label id="routeLabel17" for="routeMode16">South road</label><select id="routeMode16"><option value="auto">Alternate sides</option><option value="block">Fixed works</option><option value="closed">Close road</option><option value="clear">Open road</option></select></div>
+ <div class="select16" id="destination17" hidden><label for="dest17">Destination</label><select id="dest17"><option value="north">North quay</option><option value="east">East avenue</option><option value="south">South gate</option><option value="west">West street</option></select></div>
+ <div class="select16" id="closures17" hidden><label for="close17">Closed street</label><select id="close17"><option value="none">All open</option><option value="north">North quay</option><option value="east">East avenue</option><option value="south">South gate</option><option value="west">West street</option></select></div>
+ <div class="speed17"><span id="speed17">0.0 km/h</span><span id="steer17">0° steer</span><span id="motion17">Staged</span></div>
+ <div class="test19"><select id="material22" aria-label="Obstacle for the selected truck"><option value="loose">Loose rubble</option><option value="fixed">Fixed block</option><option value="rock">Timed rock</option><option value="drum">Timed drum</option></select><button id="probe17" title="Place an obstacle on this truck’s next safe approach">Place debris</button></div>
+ <div class="select16"><label for="drive17">Driving</label><select id="drive17"><option value="learned">Trained driver</option><option value="reference">Reference</option></select></div>
+ <div class="select16"><label for="policy16">Grading</label><select id="policy16"><option value="learned">Trained policy</option><option value="fixed">Fixed trigger</option></select></div>
+ <div class="info16" title="Positive modeled advantage favors grading. Includes a penalty for ruts over the limit."><span>Grade estimate</span><strong id="modelChoice16"></strong></div>
+ <div class="fhead bar16"><small id="seed16">WEATHER</small><button id="random16" title="Randomize weather without resetting the worksite">Randomize ↻</button></div>
+ <div class="select16"><label for="weather16">Weather</label><select id="weather16"><option value="fronts">Changing</option><option value="sun">Low sun</option><option value="coast">Harbor mist</option><option value="rain">Showers</option><option value="squall">Squall</option><option value="break">Clearing</option><option value="custom">Hold wetness</option></select></div>
+ <div class="info16"><strong id="weatherName16"></strong><span id="forecast16"></span></div>
+ <div class="fhead bar16"><small>FIELD RECORDER</small><span id="recLight">OFF</span></div>
+ <div class="thumbs" id="thumbs16" hidden><canvas id="rgb15"></canvas><canvas id="depth15"></canvas><canvas id="seg15"></canvas><canvas id="cloud15"></canvas></div>
+ <div id="sample15">RGB · Depth · IDs · Dual LiDAR</div>
+ <div class="recBtns"><button id="record15">Start sensors</button><button id="save15" disabled>Save clip ↓</button></div><button id="scan16" disabled>Export roof scan ↓ PLY</button>
+</section>
+<div class="viewTools pane">
+<button id="camera" title="Cycle camera · V"><svg viewBox="0 0 24 24"><path d="M9 5h6l2 3h4v11H3V8h4Z"/><circle cx="12" cy="13" r="3.4"/></svg><span id="viewName">Yard</span></button>
+<button id="slow" title="Quarter speed · X">1×</button>
+<button id="pause" aria-label="Pause" title="Pause · Space"></button>
+<button id="restart" aria-label="Reset block" title="Reset block · R"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+</div>
+<section id="readout" class="pane show"><small id="hitTitle">BUCKET LOAD</small><div><b id="energy">0</b> <span id="unit">kg</span></div><p id="damage"></p><button id="change" hidden></button><button id="repair" hidden>Rebuild lot ↻</button></section>
+<div id="note" role="status"></div>
+<div id="flight"><div class="switches pane"></div>
+<button id="draw" data-key="f"><span id="load"></span><kbd>F</kbd><div><strong id="drawTitle">Guide bucket</strong><span id="drawHint">Hold to assist</span></div></button>
+<button class="pane" id="cycle" title="Run crew · T"><svg viewBox="0 0 24 24"><path d="M6 4l13 8L6 20z" fill="currentColor"/></svg><span>Run crew</span></button></div>
+<div class="under"><span id="siteSpec"></span><span id="lineSpec"></span></div>
+</main>
+<aside id="brushbar" class="pane" hidden>
+  <div class="row"><small>TERRAIN STUDIO</small><button class="close" aria-label="Leave sculpting">×</button></div>
+  <h2>Sculpt the ground</h2><p>Drag on the soil to shape it. Right-drag to orbit. Work resumes when you finish.</p>
+  <div id="tools"></div>
+  <label>Radius <output id="span"></output><input id="radius" type="range" min="0.6" max="4" step=".1" value="2"></label>
+  <label>Strength <output id="power"></output><input id="weight" type="range" min="10" max="100" value="55"></label>
+  <p id="pos">Point at the pad to read its elevation.</p>
+  <div class="row"><button id="undo">↶ &nbsp; Undo</button><button class="ok" id="finish">Done</button></div>
+</aside>
+<dialog id="saves25"><small>EARTHWORKS &nbsp; / &nbsp; SHIFT LOG</small><h2>Resume a site</h2><label for="slot25">Saved in this browser</label><select id="slot25"></select><p>Opening a shift replaces the current site and clears its sensor clip. Save any work you want to keep first.</p><div class="row"><button id="loadCancel25">Cancel</button><button class="ok" id="loadGo25">Open site</button></div></dialog>
+<dialog id="atlas"><div class="row"><div><small>EARTHWORKS &nbsp; / &nbsp; DISPATCH</small><h2>Choose a destination</h2></div><button class="close" aria-label="Close block map">×</button></div>
+<div class="cityGrid"><section><canvas id="cityMap" width="624" height="502" aria-label="All demolition sites"></canvas><p id="mapFocus">Choose a building to drive there.</p><p id="legend"><i></i> Target &nbsp; <i></i> Breached &nbsp; <i></i> Intact &nbsp; <span style="color:#ab5b29">●</span> Loose fixture</p></section><section id="directory"></section></div></dialog>
+<dialog id="designer">
+<div class="row"><div><small>EARTHWORKS &nbsp; / &nbsp; SITE PLANNER</small><h2>Design your block</h2></div><button class="close" aria-label="Close planner">×</button></div>
+<div class="sheet">
+<section><div id="mapbox"><canvas id="map" width="720" height="720" aria-label="Topographic preview. Choose any of three buildings."></canvas>
+<div id="maplabel">FRONT ST &nbsp; / &nbsp; N ↑</div></div>
+<p id="caption">Select a building on the map.</p>
+<div id="lot" class="options" aria-label="Choose a lot"></div><div class="seed"><label for="seed">World seed</label><input type="number" id="seed" min="1" max="9999" step="1" required><button id="shuffle" aria-label="Randomize seed" title="Randomize seed"><svg viewBox="0 0 24 24"><path d="M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-4m4-6c1-1 2-2 4-2h3m-3-3 3 3-3 3"/></svg></button></div>
+</section>
+<section class="settings">
+<div id="clearance" class="options"></div><div class="row"><h3>Terrain</h3><output id="reliefText"></output></div>
+<div id="terrain" class="options"></div>
+<label id="serviceAt" class="slider" hidden>Grade at<input type="range" min="55" max="160" step="1" id="trigger"><output id="triggerValue">86 mm</output></label>
+<label id="water" class="slider" hidden>Road wetness<input type="range" min="0" max="100" step="1" id="moisture"><output id="waterValue">36%</output></label>
+<label class="slider">Relief<input id="relief" aria-label="Relief" type="range" min="15" max="155" step="5"></label>
+<h3>Neighborhood</h3><div id="district" class="options"></div>
+<hr>
+<h3>Front Street · editable lots</h3><div id="mode" class="options"></div>
+<h3>Material</h3><div id="material" class="options"></div>
+<div class="counters"></div>
+<div id="measure"></div>
+</section></div>
+<div class="confirm"><button id="copy">Copy layout link</button><div class="fill"></div><button id="replace">Rebuild lot</button><button id="build">Generate block &nbsp; →</button></div>
+<p id="scope"></p>
+</dialog>
+<dialog id="settings18">
+<div class="row"><div><small>EARTHWORKS &nbsp; / &nbsp; FIELD SETTINGS</small><h2>Light &amp; sensors</h2></div><button class="close" aria-label="Cancel changes">×</button></div>
+<div class="choice18"><label for="look18">Light</label><select id="look18"><option value="dappled">Dappled sun</option><option value="harbor">Harbor daylight</option><option value="late">Late afternoon</option><option value="survey">Survey · neutral</option></select></div>
+<div class="choice18"><label for="pixels20">Render budget</label><select id="pixels20"><option value="0.88">Balanced · 60 FPS target</option><option value="1">Detail · full resolution</option><option value="0.72">Light · lower GPU load</option></select></div>
+<div class="choice18"><label for="bloom18">Bloom <output id="amount18"></output></label><input id="bloom18" type="range" min="0" max="80" step="1"></div>
+<p>Sunlight follows the shift clock. Survey fixes the sun and bypasses display grading. The recorder always saves the pre-bloom image.</p>
+<div id="sensorSettings18">
+<div class="choice18"><label for="launch18">Acceleration</label><select id="launch18"><option value="field">Measured truck curves</option><option value="yard">Yard reference</option></select></div>
+<div class="choice18"><label for="scan18">Roof LiDAR</label><select id="scan18"><option value="field">Field-derived spread</option><option value="ideal">Ideal returns</option></select></div>
+<div class="choice18"><label for="detector18">Obstacle filter</label><select id="detector18"><option value="adaptive">Local ground fit</option><option value="baseline">Fixed height</option></select></div>
+<p>Both trucks use the same profile. Changing a sensor or driving setting starts a fresh shift. Save any clip first.</p>
+<div class="count18"><small>FILTERED RETURNS · SELECTED TRUCK</small><div id="reject18">Awaiting a sweep</div></div>
+</div>
+<div class="row end18"><button id="default18">Use defaults</button><button id="apply18" class="ok">Apply lighting</button></div>
+</dialog>
+<dialog id="guide"><div class="row"><h2>Machine controls</h2><button class="close" aria-label="Close guide">×</button></div>
+<p class="contractHelp24"><b>Auto dispatch</b> · Choose All, West, Central or East. Enable automatic dispatch and strike with T. The crew surveys again after every job. A hold or takeover turns off automatic assignment. Show mask highlights the learned prediction in mint.</p>
+<p class="contractHelp24"><b>Shift board</b> · Choose Scan rubble after a strike. Review the numbered groups, reorder them, then select Run queue. The excavator, truck and blade share one approach. Save your site or resume a previous shift from the board.</p>
+<p class="contractHelp24"><b>Live contracts</b> · Hold F and release, or press T for a guided strike. Choose Mark rubble or press M, then click a gold ring for the excavator or a mint ring for a possible blade pass. Each group is a separate offer. Clear at least one piece from that group. Extra weight and beating par earn more points.</p>
+<p class="contractHelp24"><b>Intervene</b> · Press T to take over. Use I and K for the boom or blade, U and O to curl the bucket, and W and S for the tracks. Release the keys and press T to resume. If a path is blocked, back away or cancel and mark a new group. Press 7 for the crew camera.</p>
+<p class="classicHelp24">Press <b>M</b> and choose any building to drive there. Use the arrow keys to drive and <b>G</b> to brake. Hold <b>F</b> until the gauge fills, then release to strike. Open a breach in all 16 buildings. Press <b>T</b> to watch the crew work down the row. Press <b>N</b> to inspect the pavement in close-up.</p>
+<section id="shortcuts"></section>
+<p><b>From the cab</b> · Press Z to enter or leave. Switch trucks with 7 and 8. Drag to look, then use W and S to drive, A and D to steer and G to brake in the yard. Click the switches, hold the pedals, drag the wheel or aim either mirror. Down arrow shows the footwell and V centers the view. O starts the motor, B sets the parking brake, F wipes the glass, L switches lights, U toggles hazards, J sounds the horn and M cycles the instruments. Q and E look out of each door. Use the bracket keys to lean and backslash to sit upright. Press T to return to dispatch. The street exercise is autonomous.</p><p><b>Run the fleet.</b> Press T. Choose Drive the perimeter to dispatch empty trucks around the four streets. Select a truck, then change its destination or close a street. In the haul yard select 01 South or 02 East to inspect its route. Select Loose rubble and Place debris for an automatic sweep. The truck stops, then waits for three fresh views before it continues. Fixed block tests rerouting on the perimeter or a safe hold in the yard. Timed rock and Timed drum test temporary obstructions. Set Open road before loading to test a steering detour. Use View LiDAR to see the selected roof scan. Use the truck buttons on the left to follow a vehicle. Switch between the trained and reference drivers to compare steering and speed. Choose Randomize to change weather. The grader responds to the selected policy on each return.</p><p><b>Haul.</b> Press <b>8</b> for the truck. Use W/S and A/D to drive and steer. Stop in the striped bay south of the loader and raise the bed with I, then lower it with K. F dispatches a loaded truck and G cancels the route.</p><p><b>Shape the block.</b> Switch to the crane and select a lot. Rebuild the selected lot in place or use Design block to customize the three Front Street buildings. Choose <b>Clearance</b> to work the rubble pile. Press <b>7</b> for the crew camera and <b>T</b> to run all three machines. Lower the blade and drive into loose masonry. Curl the bucket under broken pieces, lift, slew away and roll open to dump. Press <b>0</b> for the full block.</p>
+<div class="row"><a href="./drills.html">Individual challenges ↗</a><button class="ok">Back to the block</button></div></dialog>
+<dialog id="lotReset"><h2>Rebuild this address?</h2><p>Replace this building and its loose pieces. The crane, neighboring buildings and soil stay in place.</p><div class="row"><button class="close" style="width:auto;font-size:14px;padding:0 12px">Cancel</button><button class="ok" id="lotOkay">Rebuild</button></div></dialog><dialog id="reset"><h2>Restore this layout?</h2><p>This resets the machines, terrain edits and demolition. The current seed and design stay the same.</p><div class="row"><button class="close">Cancel</button><button id="resetNow" class="ok">Restore block</button></div></dialog>
+<dialog id="bench"><h2>City block benchmark</h2><div id="timing"></div><button id="export" class="ok">Save measurements</button><button class="close">Return to block</button></dialog>
+<section id="boot"><div><small>EARTHWORKS &nbsp; / &nbsp; PUBLIC DEMO</small><h2 id="loading">Building the district…</h2><p id="error">The first visit loads about 110 MB of textures. Use a desktop browser with WebGPU.</p>
+<nav class="load-links" aria-label="More ways to explore"><a href="./start.html">Menu</a><a href="./trailer.html">Watch trailer</a><a href="./sensor28.html">Sensor explorer</a></nav><button hidden id="retry" onclick="location.reload()">Reload</button></div></section>
+<script type="module" src="./sandbox.js"></script></body></html>

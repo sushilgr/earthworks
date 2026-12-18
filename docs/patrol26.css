@@ -1,0 +1,40 @@
+/* Earthworks, Pier 23: learned rubble and zone dispatch controls, placed in the shift board under Scan rubble.
+   Every rule needs .patrol26. Colours follow the board's own variables when it provides them. */
+.patrol26{
+  --p-ivory:var(--ivory,#f8f5ec);--p-amber:var(--amber,#ffc04a);--p-mint:var(--mint,#a9e6bd);--p-soft:var(--soft,#cbdad6);
+  flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0;min-width:0;
+  font:600 12.5px/1.2 'Avenir Next',Avenir,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:var(--p-ivory);text-align:left;
+}
+.patrol26 *{box-sizing:border-box}
+.patrol26 [hidden]{display:none!important}
+.patrol26 button.p26-b{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:0;height:32px;margin:0;padding:0 5px;
+  border:1px solid #d9ece64d;border-radius:8px;background:#ffffff0d;color:var(--p-ivory);font:inherit;white-space:nowrap;
+  cursor:pointer;transform:none;transition:background-color .15s;touch-action:manipulation;pointer-events:auto;appearance:none;-webkit-appearance:none;
+}
+.patrol26 button.p26-b:hover{background:#ffffff24}
+.patrol26 button.p26-b:active{background:#ffffff30;transform:none}
+.patrol26 button.p26-b:focus-visible{outline:2px solid var(--p-ivory);outline-offset:1px}
+/* The lamp fills when the switch is on, so state never rests on colour alone. */
+.patrol26 .p26-lamp{flex:none;width:9px;height:9px;border:1.5px solid currentColor;border-radius:50%;opacity:.75}
+.patrol26 button.p26-b[aria-pressed=true]{border-color:#a9e6bd8c;background:#a9e6bd21;color:var(--p-mint)}
+.patrol26 button.p26-b[aria-pressed=true]:hover{background:#a9e6bd38}
+.patrol26 button.p26-b[aria-pressed=true] .p26-lamp{background:currentColor;opacity:1}
+
+.patrol26 .p26-zones{grid-column:1/-1;display:flex;gap:2px;min-width:0;padding:2px;border:1px solid #d9ece64d;border-radius:8px;background:#0714162e}
+.patrol26 .p26-zones button.p26-b{flex:1 1 auto;height:24px;padding:0 4px;border-color:transparent;border-radius:6px;background:none;color:var(--p-soft)}
+.patrol26 .p26-zones button.p26-b:hover{background:#ffffff1c;color:var(--p-ivory)}
+.patrol26 .p26-zones button.p26-b[aria-pressed=true]{background:#ffc04a2b;border-color:#ffc04a80;color:var(--p-amber)}
+
+.patrol26 button.p26-b:disabled{cursor:default;color:#8ba4a2;border-color:#d9ece624;background:none}
+.patrol26 .p26-zones button.p26-b:disabled{border-color:transparent;color:#7f9998}
+.patrol26 button.p26-b[aria-pressed=true]:disabled{color:#c4d4cd;border-color:#d9ece63d;background:#ffffff12}
+
+.patrol26 .p26-status{grid-column:1/-1;display:flex;align-items:center;gap:5px;min-width:0;min-height:17px;margin:-1px 0 0;font-weight:500;line-height:1.35;color:var(--p-soft)}
+.patrol26 .p26-status span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.patrol26 .p26-status svg{display:block;flex:none;width:13px;height:13px;fill:none;stroke:var(--p-amber);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+@media (max-height:620px){.patrol26{gap:5px;margin-top:6px}.patrol26 button.p26-b{height:28px}.patrol26 .p26-zones button.p26-b{height:22px}}
+/* The board narrows to 184 px here, so the two switches stack. */
+@media (max-width:650px){.patrol26{grid-template-columns:1fr;gap:5px;margin-top:6px}.patrol26 button.p26-b{height:28px}.patrol26 .p26-zones button.p26-b{height:22px;padding:0 3px;font-size:12px}}
+@media (prefers-reduced-motion:reduce){.patrol26 button.p26-b{transition:none}}

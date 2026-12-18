@@ -1,0 +1,9 @@
+body:not(.contract24) .contractHelp24,.contract24 .classicHelp24,body:not(.contract24) .order24,.contract24 #work,.contract24 #lab15 :is(.test19,.select16,.info16:has(#grade16),.info16:has(#forecast16),.bar16:has(#seed16)),.contract24 #lab15>.select16+.info16,.contract24 #lab15>.info16[title],.contract24 #lab15>.speed17,.contract24 #lab15>.trucks17{display:none!important}
+#marks24{position:fixed;pointer-events:none;z-index:0}
+#scene.point24{cursor:crosshair}
+.contract24 #cycle{white-space:nowrap;min-width:142px}
+.contract24 #lab15{height:auto;max-height:calc(100% - 158px);overflow:auto}
+.contract24 #lab15 .bar16{margin-top:10px}
+@media(max-width:940px){.contract24 #lab15{display:none!important}}
+@media(max-height:705px){.contract24 #map16{display:none}}
+

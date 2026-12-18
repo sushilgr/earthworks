@@ -1,0 +1,13 @@
+body:not(.contract24) :is(.shift25,#sensorsBack25,#map25),.contract24:not(.sensors25) #lab15,.contract24.sensors25 .shift25,body.edit .shift25,body.clean .shift25,body.inCab19 .shift25{display:none!important}
+body:has(#boot:not(.gone)) :is(#hud,header){visibility:hidden}
+body.edit #marks24,body.edit #lab15{display:none!important}
+#sensorsBack25{display:flex;align-items:center;justify-content:center;width:100%;background:#8ddfce18;border:1px solid #8ddfce50;border-radius:6px;color:#a3efdc;font-weight:650;min-height:30px;margin:0 0 10px;cursor:pointer}
+.contract24.sensors25 #lab15:not([hidden]){display:block!important}
+#saves25{width:min(410px,90vw);padding:26px}
+#saves25 label{font-size:13px;font-weight:600}
+#saves25 select{display:block;width:100%;font:inherit;padding:11px 8px;margin:8px 0;border:1px solid #b8c7c4;background:#f8f7ee;color:#152e30;border-radius:6px}
+#saves25 .row{justify-content:flex-end;gap:10px;margin-top:22px}
+#saves25 button{height:38px;padding:0 16px;border-radius:7px;background:#34525626;color:inherit;font-weight:650;cursor:pointer}
+#saves25 .ok{color:#fff;background:#176b63}
+@media(max-width:1400px){#map25 span{display:none}}
+@media(max-height:810px){.shift25{max-height:calc(100% - 174px);top:65px}}

@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earthworks · Trailer</title><link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='7' fill='%230c2024'/%3E%3Cpath d='M4 9H26L23 13H4M4 16H21L18 20H4M4 23H16L13 27H4' fill='%23ffbb52'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081718;color:#f7f1df;font:500 16px/1.42 "Avenir Next",system-ui,sans-serif;color-scheme:dark}main{width:min(94vw,1520px,137vh);margin:0 auto;padding:21px 0}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:14px}a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer}a:hover,button:hover{color:#ffbf50}header{margin-bottom:14px}header a{font:700 33px/1 "DIN Condensed",sans-serif;display:flex;gap:13px;align-items:center}header svg{width:31px;fill:#ffbb52}strong{font-size:13px;letter-spacing:1.6px;color:#ffbf50}video{display:block;width:100%;background:black;aspect-ratio:16/9;object-fit:contain}nav{gap:3px}button{background:#132628;flex:1;padding:15px 14px;text-align:left;font-size:16px;font-weight:600;border:none;border-top:3px solid transparent;white-space:nowrap}button[aria-current=true]{color:#ffbd59;border-color:currentColor;background:#1c363a}button span{font:500 13px Menlo,monospace;color:#94b5b5;margin-right:16px}footer{margin-top:18px}footer a{font-weight:650;color:#ffc262}footer small{font-size:14px;margin-right:auto;color:#b6ceca}
+@media(max-width:780px){nav{display:grid;grid-template-columns:repeat(2,1fr)}footer{flex-wrap:wrap}button{padding:12px 9px;font-size:14px}button span{font-size:12px;margin-right:8px}header a{font-size:26px}header strong{font-size:11px}}
+@media(max-width:530px){main{padding-top:14px}header a{font-size:22px;gap:6px}header svg{width:23px}nav button{padding:10px 6px;font-size:12px}button span{display:block;margin-bottom:4px}footer a{font-size:14px}footer small{font-size:12px}header strong{font-size:10px;letter-spacing:.6px}}:focus-visible{outline:3px solid #ffbf50;outline-offset:3px}</style><meta name="description" content="A minute of demolition, terrain physics, synthetic sensors and autonomous machines.">
+<meta property="og:title" content="Earthworks · Official demo">
+<meta property="og:type" content="website">
+<meta property="og:description" content="A minute of demolition, terrain physics, synthetic sensors and autonomous machines.">
+<meta property="og:image" content="https://sushilgr.github.io/earthworks/cover.jpg">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="720">
+<meta property="og:url" content="https://sushilgr.github.io/earthworks/trailer.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sushilgr.github.io/earthworks/trailer.html"></head>
+<body><main><header><a href="./start.html" aria-label="Earthworks main menu"><svg viewBox="0 0 38 28" aria-hidden="true"><path d="M2 2h34l-5 6H2zM2 11h27l-5 6H2zM2 20h20l-5 6H2z"/></svg>EARTHWORKS</a><strong>TRAILER &nbsp; / &nbsp; 01:00</strong></header>
+<video aria-label="Earthworks cinematic trailer" muted autoplay controls playsinline preload="auto" poster="./cover.jpg" src="./trailer.mp4"><track kind="captions" label="English" srclang="en" src="./trailer.vtt"></video>
+<nav aria-label="Chapters"><button data-t="0"><span>00:00</span>Demolition</button><button data-t="12"><span>00:12</span>Playground</button><button data-t="26"><span>00:26</span>Terrain</button><button data-t="40"><span>00:40</span>Physical AI Lab</button></nav>
+<footer><small>Silent film · Unreal Engine, WebGPU and simulated sensors</small><a href="./?tour=1">Play the tour →</a><a href="./sensor28.html">Explore sensors →</a></footer>
+</main><script>
+const video=document.querySelector('video'),items=[...document.querySelectorAll('[data-t]')];
+function active(){items.forEach((b,i)=>b.setAttribute('aria-current',video.currentTime+.002>=+b.dataset.t&&(!items[i+1]||video.currentTime+.002<+items[i+1].dataset.t)))}
+items.forEach(b=>b.onclick=()=>{video.currentTime=+b.dataset.t;video.play().catch(()=>{});active()});
+video.ontimeupdate=active;active();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement)location.assign('./start.html')})
+</script></body></html>
