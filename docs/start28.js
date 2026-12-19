@@ -1,7 +1,7 @@
 // Earthworks start menu. The page works without this file: every entry is a plain link.
 // This adds the moving backdrop, the scene change when an experience is pointed at or focused,
 // left and right arrows between the two main entries, and the saved-shift link.
-import {browserSaves,browserSlot} from './storage28.js?v=impact1';
+import {browserSaves,browserSlot} from './storage28.js?v=soil1';
 const root=document.querySelector('.start28');
 if(root)start(root);
 
@@ -52,13 +52,15 @@ function start(root){
   });
 
   // Saved shift: shown only when this browser holds one.
-  const resume=root.querySelector('.s28-resume');
-  if(resume&&browserSaves)Promise.resolve().then(()=>browserSlot()).then(info=>{
-    const slot=info&&(info.latest||(info.backup?'backup':''));
-    if((typeof slot!=='string'&&typeof slot!=='number')||slot==='')return;
-    resume.href='./?lab=1&resume25='+encodeURIComponent(slot);
-    const item=resume.closest('li');if(item)item.hidden=false;
-  }).catch(()=>{});
+  for(const previous of [false,true]){
+    const resume=root.querySelector(previous?'.s28-prior':'.s28-resume');
+    if(resume&&browserSaves)Promise.resolve().then(()=>browserSlot('',undefined,previous)).then(info=>{
+      const slot=info.latest||(info.backup?'backup':'');
+      if(!slot)return;
+      resume.href='./?lab=1&resume25='+encodeURIComponent(slot)+(previous?'&savedSoil=impact':'');
+      resume.closest('li').hidden=false
+    }).catch(()=>{});
+  }
 
   roll();settle();
 }

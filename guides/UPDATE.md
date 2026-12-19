@@ -1,4 +1,4 @@
-# The impact update
+# Soil and impact update
 
 [Watch the 30-second film](https://sushilgr.github.io/earthworks/update.html) · [Try the brick wall](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) · [Try concrete](https://sushilgr.github.io/earthworks/?tour=1&wall=concrete)
 
@@ -9,13 +9,32 @@
 | [00:00](https://sushilgr.github.io/earthworks/update.html#impact) | Look above the point of contact. Fine cracks spread into the brickwork and chips leave the surface. |
 | [00:03](https://sushilgr.github.io/earthworks/update.html#compare) | Two builds run the same crane inputs against the same three-storey wall configuration. The counts track released rigid pieces. |
 | [00:08](https://sushilgr.github.io/earthworks/update.html#collapse) | Loss of support lets upper sections fall. Some groups break apart on landing. |
-| [00:13](https://sushilgr.github.io/earthworks/update.html#rigging) | Hoses follow the boom joint. The hydraulic ram turns the four-bar linkage as the bucket fills. |
+| [00:13](https://sushilgr.github.io/earthworks/update.html#rigging) | Hoses follow the boom joint as the arm extends. |
+| [00:16](https://sushilgr.github.io/earthworks/update.html#soil) | The ram curls the bucket. Look just left of the linkage at 00:18 as soil spreads along the cut. |
 | [00:20](https://sushilgr.github.io/earthworks/update.html#materials) | The blade pushes loose fill. A moving reflection separates polished steel from worn paint. |
 | [00:24](https://sushilgr.github.io/earthworks/update.html#light) | Low sunlight catches the dust stirred by the collapse. |
 
 The silent film uses 1080p WebGPU captures. The impact, comparison and excavator close-ups play at half speed. The remaining shots run at simulation speed. The movie is encoded at 30 FPS. Use the live player for timing.
 
 The split screen compares [the first public alpha](https://github.com/sushilgr/earthworks/tree/1ac3bd752485c2d43642875bf901f66adce36030) with this update. Camera, seed 1729, lot, wall dimensions, material selection, control sequence and simulation times match. At 6.6 simulated seconds the two counters read **58** and **131**. The fine chips are separate. Both the solver and the shape of the fragments changed. The counts show how the wall broke apart, but they cannot establish physical accuracy on their own.
+
+## Soil contact
+
+In the [previous build](https://github.com/sushilgr/earthworks/tree/9564a88977e6d45fe9eb51b0579365a9dd2dc9bc), a full bucket sent excess dirt to one spot on each side. New material could land on top of material that was still moving. This produced two pointed peaks near the steel.
+
+The bucket now distributes overflow along the length of the cut. Loose soil spreads into available space beside the tool. As the dozer advances, the top layer rolls down the mound and out toward the corners of the blade. The ground can still form a steep face against the steel.
+
+We repeated the same 22-second sequence on seven terrain configurations. Each run sampled the ground 60 times per second. To measure isolated spikes, we compared each interior grid point with the highest of its four immediate neighbors, 14 cm away. The table gives the largest positive difference across the demo site during each action.
+
+| Action | Previous build | Current build |
+| --- | ---: | ---: |
+| Scoop | 20.8 cm | 2.2 cm |
+| Empty the bucket | 5.9 cm | 2.4 cm |
+| Push with the blade | 9.0 cm | 2.3 cm |
+
+The bucket reached 1,500 kg in both demo runs. The updated demo recorded 5.44 m³ each of cut and fill. All seven sites showed smaller isolated peaks during scooping and pushing. This check measures local shape. It does not measure absolute pile height or validate soil properties against a real excavation.
+
+Open the [live tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) and select **Skip to terrain**. Use **X** for slow motion or **T** to take control. To replay a saved shift from the impact update, choose **Resume earlier shift** in the main menu. Those saves stay in separate slots and load the earlier solver.
 
 ## What changed
 
@@ -38,7 +57,26 @@ Choose one test at a time. Use a foreground desktop tab, keep the window size fi
 
 The report also contains `submission_ms`, measured between CPU returns from WebGPU submission. Browser timestamps and CPU submission times can differ. Neither is a measurement of physical display scan-out. The benchmark excludes initial downloads and loading. Discard results with `hidden: true`. The browser, display refresh, power settings and other applications affect timing.
 
-## Release measurements
+## Soil update measurements
+
+We used a foreground Chrome tab on an Apple M3 Pro at 1800 × 933, Balanced quality and 4× MSAA. The guided tour row covers the 22 seconds of earthmoving after the brick and concrete demolitions. The clock starts at the first distinct pose and stops at the last, excluding the site change. Both tours used the same seed and controls.
+
+| Test | Runs | Poses submitted | Average FPS | Worst p99 | Longest interval | Over 34 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tour, earthmoving | 2 | 2,640 | 60.00 | 17.7 ms | 17.8 ms | 0 |
+| Playground | 1 | 1,680 | 60.02 | 17.7 ms | 25.8 ms | 0 |
+| Three-building collapse | 1 | 900 | 60.04 | 17.6 ms | 25.6 ms | 0 |
+| Physical AI Lab | 2 | 8,262 | 59.79 | 17.7 ms | 33.6 ms | 0 |
+
+The Lab completed both jobs in each run. Individual averages ranged from 59.57 to 60.01 FPS. All 692 requested camera samples had paired LiDAR scans from both trucks. Across the three built-in benchmarks, CPU submission intervals exceeded 34 ms 11 times, with a maximum of 40.3 ms. An earlier development run also recorded a 150 ms animation interval. The longest animation interval in the release benchmarks was 33.6 ms. Results depend on the browser, GPU, display and other activity.
+
+A separate Lab run on battery at 20% had a median browser callback interval of 33.3 ms. It averaged 30.00 FPS, and dynamic resolution dropped to 1555 × 806. Both jobs and all 346 camera and paired LiDAR captures completed. That run used different power and display conditions and appears separately from the table.
+
+The CPU, GPU and deliberately delayed GPU tests produced matching soil, particle and joint values across 1,840 poses. We also checked 9,240 paired terrain updates on seven sites against the two browser binaries and verified the mass balance. The native Unreal test yard passed its excavator and dozer checks using CPU soil.
+
+## Previous impact build measurements
+
+The following benchmarks and integrity checks describe the [previous impact release](https://github.com/sushilgr/earthworks/tree/9564a88977e6d45fe9eb51b0579365a9dd2dc9bc).
 
 We ran these tests in a foreground Chrome tab on an Apple M3 Pro with the Balanced setting and 4× MSAA. Playground and the collapse rendered at 1859 × 904. The Lab rendered at 1800 × 933. Each test ran from a fresh page load.
 
@@ -52,7 +90,7 @@ Average FPS divides total submitted poses by total elapsed time. Worst p99 is th
 
 Occasional late frames remain. The CPU submission clock recorded 6 intervals above 34 ms, with a maximum of 58.8 ms. These tests describe this setup and workload. The 60 FPS target is not a guarantee on other devices or during longer sessions.
 
-## Integrity checks
+### Previous integrity checks
 
 - The three-building case released 2,647 rigid bodies. Peak WebAssembly linear memory for the crane and buildings fell from 378.5 MiB in the previous development build to 134.2 MiB with the shared allocation. These figures exclude the GPU, terrain module, range workers and browser heap. Updating only changed regions reduced the transfer of crack geometry to the GPU from an estimated 1.87 GB to 108 MB for this sequence.
 - Six fixed-input scenarios matched the pre-optimization physics across 4,680 poses. The checks covered dynamic bodies, chips, events, terrain and periodically sampled mesh data. This compares two versions of the revised solver, distinct from the film’s original-alpha comparison.

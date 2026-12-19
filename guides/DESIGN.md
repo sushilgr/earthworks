@@ -7,7 +7,7 @@ The asset workflow uses Houdini for procedural geometry, KineFX for the excavato
 The native Unreal Engine prototype uses C++ for machinery and contact. The browser runs compiled C++ physics in WebAssembly. JavaScript coordinates the site and fleet. WebGPU renders the scene and redistributes loose soil.
 
 - **Demolition.** The ball transfers momentum on impact. Broken bonds release rigid pieces. The fracture solver groups adjoining cells and weakens bedding joints. Cohesive ties can break on landing and support failure can continue after contact. Small chips follow a separate, bounded collision pass. The parent bodies carry their mass.
-- **Earthmoving.** A material point method (MPM) model tracks moving soil near the tools. A persistent height grid stores cuts and fills. The blade can push soil the excavator dropped.
+- **Earthmoving.** A material point method (MPM) model tracks moving soil near the tools. A persistent height grid stores cuts and fills. The blade can push soil the excavator dropped. The bucket sheds excess material along each side of the cut. A partly buried tool limits the space available for loose soil to spread. The blade moves the upper layer down the slope as it advances. The height grid represents one surface per location, so it cannot retain overhangs or resolve individual grains. [Soil checks](UPDATE.md#soil-contact)
 - **Timing.** Physics advances in 1/240-second steps, with secondary work at lower rates. Rendering targets 60 frames per second. Hardware, scene complexity and sensor load affect playback.
 
 ## Keeping the frame responsive

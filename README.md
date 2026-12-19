@@ -21,9 +21,11 @@ The [guided tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) move
 
 **On a phone or without WebGPU**, both silent films and the [recorded sensor explorer](https://sushilgr.github.io/earthworks/sensor28.html) run independently of the simulation.
 
-## The impact update
+## Soil and impact update
 
-The [new film](https://sushilgr.github.io/earthworks/update.html) puts two versions of the same strike side by side. Watch the crack above the ball, then follow the support under the next floor. Small chips separate from the face, larger sections hang together and a second break can happen on landing. Switch the live tour from **Brick** to **Concrete** to try the same crane inputs on a stronger wall.
+[Watch the bucket at 00:16](https://sushilgr.github.io/earthworks/update.html#soil). As it fills, loose dirt spills around both sides. The dozer then rolls the top of the mound forward. To try the same sequence, open the [guided tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) and choose **Skip to terrain**.
+
+The [30-second film](https://sushilgr.github.io/earthworks/update.html) puts two versions of the same strike side by side. Watch the crack above the ball, then follow the support under the next floor. Small chips separate from the face, larger sections hang together and a second break can happen on landing. Switch the live tour from **Brick** to **Concrete** to try the same crane inputs on a stronger wall.
 
 The update also brings a working excavator linkage and flexible hoses, worn surfaces, reflections and dust that responds to moving debris. A shared WebAssembly memory reduces duplication across buildings. [See the changes, timing results and benchmarks](guides/UPDATE.md).
 
@@ -45,7 +47,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 Open [the local menu](http://127.0.0.1:8000/start.html). Use HTTP on loopback or HTTPS on a remote host so modules, workers and WebGPU can load. No build step or account is required.
 
-Saved shifts stay in this browser for this site. Updated physics uses separate slots, leaving original alpha saves untouched. Downloads go to your device. The app has no analytics or remote data collection service. The web host receives standard requests for site files.
+Saved shifts stay in this browser for this site. New shifts use separate slots. **Resume earlier shift** appears if you have a save from the impact update. It uses the original soil physics for that shift. Downloads go to your device. The app has no analytics or remote data collection service. The web host receives standard requests for site files.
 
 ## Guides
 

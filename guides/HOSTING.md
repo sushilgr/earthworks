@@ -21,13 +21,13 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 
 Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the films as `video/mp4` and their caption tracks as `text/vtt`. Support byte ranges for seeking. The impact player falls back to a local video blob when a chapter jump needs the full file. The rendering code reads WGSL as text.
 
-Serve the binary assets byte-for-byte. The surface banks are split into four numbered parts each. The browser streams each bank in order and uploads one mip chain at a time. Keep the rig files, `chips34.bin` and all eight bank parts alongside the application. The JavaScript modules and workers use relative paths. Keep `physics.wasm`, `earth.wasm` and `range35.wasm` beside them. Up to two facade workers run only during mesh preparation. The LiDAR workers run independently during a shift.
+Serve the binary assets byte-for-byte. The surface banks are split into four numbered parts each. The browser streams each bank in order and uploads one mip chain at a time. Keep the rig files, `chips34.bin` and all eight bank parts alongside the application. The JavaScript modules and workers use relative paths. Keep `physics.wasm`, `earth.wasm`, `earth-impact.wasm` and `range35.wasm` beside them. Earlier saved shifts request `earth-impact.wasm`. New shifts only load the current soil solver. Up to two facade workers run only during mesh preparation. The LiDAR workers run independently during a shift.
 
 Replace the entire directory in one change. Old scripts and new WebAssembly files have different layouts. The HTML import maps and asset URLs use a release query parameter for changed files. Keep those parameters in cache keys and serve the underlying filenames unchanged. Refresh any cached copies before testing.
 
 ## Quick check after deployment
 
-1. Open the base URL. Choose **Impact film · 30s**, seek to **Rigging**, then use **Original trailer** to check **Physical AI Lab** at 00:40.
+1. Open the base URL. Choose **Impact film · 30s**, seek to **Soil flow** at 00:16, then use **Original trailer** to check **Physical AI Lab** at 00:40.
 2. Open **Sensor explorer**, select a survey and switch between the roof scans.
 3. On WebGPU hardware, start **Guided tour** and take control. In Playground, open the block planner with **C** and the terrain brush with **B**.
 4. Open the Lab and test saving a shift in a disposable browser profile. Refresh and check for **Resume saved shift**.

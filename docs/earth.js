@@ -12,7 +12,7 @@ const cells=201*201;
 export async function createEarth(device,options={}){
   let bytes=options.bytes;
   if(!bytes){
-    const res=await fetch(new URL('./earth.wasm?v=impact1',import.meta.url));
+    const res=await fetch(new URL('./earth.wasm?v=soil1',import.meta.url));
     if(!res.ok)throw Error('Earth solver unavailable ('+res.status+')');
     bytes=await res.arrayBuffer();
   }

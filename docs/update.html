@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111715">
 <meta name="color-scheme" content="dark">
 <title>Earthworks · The impact update</title>
-<meta name="description" content="Watch the same strike in two builds of Earthworks. A 30-second look at fracture, excavator rigging, worn materials and light in airborne dust.">
+<meta name="description" content="Watch the same strike in two builds of Earthworks. A 30-second look at fracture, soil flow, excavator rigging, worn materials and light in airborne dust.">
 <meta property="og:title" content="Earthworks · The impact update">
 <meta property="og:type" content="website">
 <meta property="og:description" content="Compare two wrecking ball strikes, follow the excavator linkage and watch a brick facade collapse in evening light.">
@@ -33,7 +33,7 @@ h1,button span,.extra{font:600 12px/1.3 ui-monospace,'SFMono-Regular',Consolas,m
 h1{color:var(--tone);text-align:right}
 video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0a0c0b;margin:18px 0 14px;object-fit:contain}
 video::cue{font:500 1em sans-serif;background-color:rgba(6,10,9,.81);color:white}
-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 button{appearance:none;text-align:left;border:0;border-top:2px solid var(--hair);padding:10px 9px 8px;background:none;cursor:pointer;color:var(--paper);font:600 15px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 button span{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
 button:hover{background:#252c27;border-color:var(--paper)}
@@ -45,7 +45,7 @@ footer{flex-wrap:wrap;border-top:1px solid #343c38;padding-top:13px;font-size:14
 footer div{gap:22px;flex-wrap:wrap}
 .extra,.extra a{font-size:11px;color:var(--muted);letter-spacing:1px}
 @media(max-width:860px){main{width:min(94vw,max(600px,(100svh - 265px)*1.778))}nav{gap:5px}button{padding:9px 5px;font-size:14px}#description{margin-bottom:12px}footer div{gap:14px}}
-@media(max-width:650px){main{padding:16px 0 24px;width:92vw}.brand{font-size:22px;gap:6px}h1{font-size:10px;letter-spacing:1px}video{margin:17px -4vw;width:100vw}nav{grid-template-columns:repeat(3,1fr);row-gap:13px}button{font-size:14px}#description{margin:17px 5px;min-height:4.35em}footer{align-items:flex-start;flex-direction:column-reverse}.extra a{padding:6px 0}}
+@media(max-width:650px){main{padding:16px 0 24px;width:92vw}.brand{font-size:22px;gap:6px}h1{font-size:10px;letter-spacing:1px}video{margin:17px -4vw;width:100vw}nav{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:9px}button{grid-column:span 3;font-size:clamp(12px,3.5vw,14px);padding-inline:2px}button:nth-child(n+5){grid-column:span 4}#description{margin:17px 5px;min-height:4.35em}footer{align-items:flex-start;flex-direction:column-reverse}.extra a{padding:6px 0}}
 @media(max-height:540px) and (orientation:landscape){main{width:min(86vw,141svh);padding-top:8px}header .brand{font-size:20px}video{width:100%;margin:8px 0}button{font-size:12px;padding:6px 2px}}
 </style>
 </head>
@@ -55,21 +55,22 @@ footer div{gap:22px;flex-wrap:wrap}
 <a href="./start.html" class="brand" aria-label="Earthworks main menu"><svg viewBox="0 0 38 28" aria-hidden="true"><path d="M2 2h34l-5 6H2zM2 11h27l-5 6H2zM2 20h20l-5 6H2z"/></svg>Earthworks</a>
 <h1>The impact update &nbsp; / &nbsp; 00:30</h1>
 </header>
-<video controls muted playsinline width="1920" height="1080" aria-label="Earthworks impact update, silent film" aria-describedby="description" poster="./update.jpg" src="./update.mp4" preload="metadata">
-<track src="./update.vtt" label="English descriptions" kind="captions" srclang="en">
-<a href="./update.mp4">Watch the MP4</a>
+<video controls muted playsinline width="1920" height="1080" aria-label="Earthworks impact update, silent film" aria-describedby="description" poster="./update.jpg" src="./update.mp4?v=soil1" preload="metadata">
+<track src="./update.vtt?v=soil1" label="English descriptions" kind="captions" srclang="en">
+<a href="./update.mp4?v=soil1">Watch the MP4</a>
 </video>
 <nav aria-label="Film chapters">
 <button data-t="0" data-clip="impact"><span>00:00</span>Impact</button>
 <button data-t="3" data-clip="compare"><span>00:03</span>Compare</button>
 <button data-t="8" data-clip="collapse"><span>00:08</span>Collapse</button>
 <button data-t="13" data-clip="rigging"><span>00:13</span>Rigging</button>
+<button data-t="16.2" data-clip="soil"><span>00:16</span>Soil flow</button>
 <button data-t="20.4" data-clip="materials"><span>00:20</span>Materials</button>
 <button data-t="24" data-clip="light"><span>00:24</span>Light &amp; dust</button>
 </nav>
 <p id="description">Watch the small chips break free as the wrecking ball strikes. The close-up runs at half speed.</p>
 <footer>
-<span class="extra">Silent &nbsp; / &nbsp; WebGPU &nbsp; / &nbsp; <a href="./update.mp4" download="Earthworks-Impact.mp4">Save MP4 ↓</a></span>
+<span class="extra">Silent &nbsp; / &nbsp; WebGPU &nbsp; / &nbsp; <a href="./update.mp4?v=soil1" download="Earthworks-Impact.mp4">Save MP4 ↓</a></span>
 <div><a href="./trailer.html">Original trailer</a><a href="./?tour=1&amp;wall=brick">Try the brick wall →</a></div>
 </footer>
 </main>
@@ -80,7 +81,8 @@ const lines=[
  caption.textContent,
  'Both builds use the same wall settings, camera and crane inputs. The counts exclude small chips.',
  'Once the ground floor loses support, connected pieces separate in the fall and again when they land.',
- 'Houdini APEX sets the linkage and hose guides. Follow the hydraulic rod as the bucket curls through the soil.',
+ 'Houdini APEX guides the hoses as the excavator arm extends.',
+ 'Watch the ground on each side of the bucket. Loose soil rolls away from the steel as the bucket fills.',
  'Watch the highlight move along the piston rod as the blade gathers soil against its worn edge.',
  'Low sunlight catches the dust as the wall falls. The crane moves in and out of the haze.'
 ];
@@ -116,7 +118,7 @@ async function playChapter(t,play=true){
    video.pause();
    caption.textContent='Preparing chapter playback…';
    try{
-    chapterSource??=fetch('./update.mp4').then(res=>{
+    chapterSource??=fetch('./update.mp4?v=soil1').then(res=>{
       if(!res.ok)throw Error('Film unavailable');
       return res.blob()
     }).then(blob=>new Promise((resolve,reject)=>{

@@ -2,7 +2,7 @@
 
 For live play, use a desktop keyboard and pointer with a current WebGPU-capable browser such as Chrome. **Impact film · 30s**, **Watch trailer** and **Sensor explorer** work without WebGPU.
 
-Under **Playground**, choose **Guided tour** and **Start tour**. Watch a wall fail, then follow a bucketful of soil across a second site. Choose **Take control** or **Play this site**, then press **Space** to resume.
+Under **Playground**, choose **Guided tour** and **Start tour**. Watch a wall fail, then follow a bucketful of soil across a second site. Choose **Skip to terrain** to start at the excavator. Press **X** to slow the motion. Choose **Take control** or **Play this site**, then press **Space** to resume.
 
 Choose **Mixed**, **Brick** or **Concrete** before you start the tour. You can change that choice after the last scene, then select **Replay tour**. Press **I** during the tour for impact energy, incidence angle and the number of cluster splits. Switch to **Earthmoving** for readings from the bucket and blade. **X** toggles slow motion. **I** returns to tool control after handoff.
 
@@ -29,7 +29,7 @@ Select the crane with **3**. Hold **F** to draw the ball back and release to str
 
 Choose **Crew contract** for a guided delivery and blade pass. For live dispatch, choose **Enter the Lab**, enable **Auto dispatch**, then press **T** to strike. **Show mask** highlights predicted rubble. During jobs, **T** switches between manual and crew control.
 
-- **Save** stores shifts in this browser on the hosted site. Clearing site data removes them.
+- **Save** stores shifts in this browser on the hosted site. Clearing site data removes them. **Resume saved shift** loads a current shift. **Resume earlier shift** appears for a shift from the impact update and keeps its original soil solver. Start a new session to use the updated ground interaction.
 - In **Sensors**, select **Start sensors**, run the simulation, then **Stop sensors** and **Save clip**.
 - For recorded data, open **Sensor explorer**. Select **Survey 01**, enable **Predicted rubble** and choose **Mask errors**. Pin a pixel by clicking it. Drag the LiDAR view to orbit. [How to read the results](DESIGN.md)
 
