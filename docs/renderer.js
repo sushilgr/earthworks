@@ -1,3 +1,5 @@
+import {seamStream34} from './seams34.js';
+import {reflections34} from './reflections34.js';
 import {dress22} from "./edge22.js";
 import {frames22} from './frames22.js';
 import {cabRenderer20} from './cab20.js';
@@ -6,7 +8,7 @@ import {makeFilm} from './film18.js';
 import {spallBatch23} from './shards23.js';
 import {shadowSchedule21} from './pacing21.js';
 import {createDrums16} from './drums16.js';
-import {bindStreet,indexedStreet} from './street_skin.js';
+import {indexedStreet} from './street_skin.js';
 import {partitionYard,planes,drawVisible,visible} from './district.js';
 import {loadRig} from './rig6.js';
 import {buildYard} from './yard.js';
@@ -114,134 +116,12 @@ export function pickBed(m,rect,cx,cy,surface){
  return null;
 }
 
-// Clip finish profiles against the actual exterior fracture paths once, at
-// construction time. Every vertex keeps the backing shard ID. The sill, sash
-// and cornice consequently break along exactly the same seams as their host.
-export function cutFinishes(p,lot){
- if(!lot || lot.mode===2)return new Float32Array();
- const stream=p.mesh,parts=p.bodies,faces=[],out=[];
- for(let i=0;i<stream.length;i+=36){
-  if(stream[i+11]!==0||stream[i+4]>-.999999||stream[i]!==0||stream[i+2]!==0)continue;
-  const id=stream[i+9],at=id*12,y=parts[at+1]+stream[i+1];
-  // Do not attach a second facade to the rear frame or to rotated slabs.
-  if(Math.abs(parts[at+7]-1)>1e-5||y>3.345||y<2.9)continue;
-  const x=stream[i+18],z=stream[i+19];
-  const f=faces[id]??(faces[id]={id,kind:parts[at+8],front:stream[i+1],ring:[],x0:x,x1:x,z0:z,z1:z});
-  f.ring.push([x,z]);
-  f.x0=Math.min(x,f.x0);f.x1=Math.max(x,f.x1);
-  f.z0=Math.min(z,f.z0);f.z1=Math.max(z,f.z1);
- }
- function clip(ring,axis,side,value){
-  const dst=[];let a=ring.at(-1),da=(a[axis]-value)*side;
-  for(const b of ring){
-   const db=(b[axis]-value)*side;
-   if((da<0)!==(db<0)){
-    const h=da/(da-db);dst.push([a[0]+h*(b[0]-a[0]),a[1]+h*(b[1]-a[1])]);
-   }
-   if(db>=0)dst.push(b);a=b;da=db;
-  }
-  return dst;
- }
- function attach(f,poly,d,k,shade){
-  const ox=parts[f.id*12],oz=parts[f.id*12+2],back=f.front+.002,front=f.front-d;
-  const vertex=(p,y,nx,ny,nz)=>out.push(p[0]-ox,y,p[1]-oz,nx,ny,nz,p[0],p[1],k,f.id,shade,4);
-  const n=poly.length,mid=[0,0];
-  for(const a of poly){mid[0]+=a[0]/n;mid[1]+=a[1]/n;}
-  for(let j=0;j<n;j++){
-   const a=poly[j],b=poly[(j+1)%n],dx=b[0]-a[0],dz=b[1]-a[1];
-   const len=Math.hypot(dx,dz);if(len<.00005)continue;
-   vertex(mid,front,0,-1,0);vertex(a,front,0,-1,0);vertex(b,front,0,-1,0);
-   const nx=dz/len,nz=-dx/len;
-   vertex(a,front,nx,0,nz);vertex(a,back,nx,0,nz);vertex(b,front,nx,0,nz);
-   vertex(b,front,nx,0,nz);vertex(a,back,nx,0,nz);vertex(b,back,nx,0,nz);
-  }
- }
- const facesByKind=[[],[],[],[],[]];
- for(const f of faces)if(f&&f.ring.length>=3)facesByKind[f.kind].push(f);
- const infill=[...facesByKind[0],...facesByKind[1],...facesByKind[4]];
- function trim(group,x,z,w,h,d,k,shade=1){
-  const x0=x-w*.5,x1=x+w*.5,z0=z-h*.5,z1=z+h*.5;
-  for(const f of group){
-   if(f.x0>=x1||f.x1<=x0||f.z0>=z1||f.z1<=z0)continue;
-   let r=f.ring;
-   if(f.x0<x0)r=clip(r,0,1,x0);if(r.length<3)continue;
-   if(f.x1>x1)r=clip(r,0,-1,x1);if(r.length<3)continue;
-   if(f.z0<z0)r=clip(r,1,1,z0);if(r.length<3)continue;
-   if(f.z1>z1)r=clip(r,1,-1,z1);if(r.length>=3)attach(f,r,d,k,shade);
-  }
- }
- const {floors,bays}=lot,span=bays===4?2.16:2.36,left=9.48-bays*span*.5;
- const [,lintel,piers,glass]=facesByKind;
- const stone=5,trimMetal=6,frame=7,accent=8;
- for(let floor=0;floor<floors;floor++){
-  const start=floor*3.12,roof=start+3.12,top=floor===floors-1;
-  for(let i=0;i<=bays;i++){
-   const x=left+i*span;
-   trim(piers,x,start+2.579,.505,.128,.064,stone);
-   trim(piers,x,start+2.469,.46,.059,.033,stone,.84);
-   if(!floor){
-    trim(piers,x,.157,.501,.285,.084,stone,.69);
-    trim(piers,x,.342,.499,.058,.068,stone,.89);
-   }
-  }
-  for(let bay=0;bay<bays;bay++){
-   const x=left+(bay+.5)*span,w=span-.52;
-   if(floor||bay!==Math.floor(bays/2)){
-    // Deep set sash pockets, a central meeting rail and a narrow top light.
-    for(const direction of [-1,1]){
-     const u=x+direction*w*.25;
-     for(const sign of [-1,1])trim(glass,u+sign*(w*.25-.051),start+1.87,.063,1.545,.077,frame);
-     trim(glass,u,start+1.84,w*.5-.047,.067,.089,frame);
-     trim(glass,u,start+2.607,w*.5-.047,.078,.080,frame);
-     trim(glass,u,start+1.136,w*.5-.047,.076,.083,frame);
-     trim(glass,u,start+2.234,.025,.708,.039,frame,.86);
-    }
-    trim(infill,x,start+1.018,w-.027,.086,.157,stone);
-    trim(infill,x,start+.945,w-.089,.046,.074,stone,.80);
-   }
-   if(!floor)trim(infill,x,.145,w-.028,.256,.107,stone,.76);
-   // Pressed-metal cornice with individual raised dentils and a drip edge.
-   trim(lintel,x,roof-.385,span-.024,.068,.057,stone,.88);
-   trim(lintel,x,roof-.071,span-.018,.117,top?.188:.073,top?trimMetal:stone);
-   trim(lintel,x,roof-.158,span-.021,.053,top?.125:.045,top?accent:stone,.82);
-   if(top){
-    trim(lintel,x,roof-.256,span-.025,.141,.032,trimMetal,.83);
-    for(let j=-4;j<=4;j++)trim(lintel,x+j*span/9,roof-.247,.097,.104,.091,accent);
-   }
-  }
- }
- return new Float32Array(out);
-}
+import {cutFinishes} from './finish34.js';
+export {cutFinishes};
 
-// The enclosing original geometry hides the internal faces until a shard
-// separates. Partition it once instead of regenerating the mesh on impact.
-export function batchStone(stream){
- let skin=0;
- for(let j=11;j<stream.length;j+=36)if(stream[j]!==1)skin+=36;
- let a=0,b=skin,first=0;
- const packed=new Float32Array(stream.length);
- for(let i=36;i<=stream.length;i+=36){
-  const core=stream[i-25]===1;
-  if(i===stream.length||core!==(stream[i+11]===1)){
-   packed.set(stream.subarray(first,i),core?b:a);
-   if(core)b+=i-first;else a+=i-first;first=i;
-  }
- }
- return {packed,skin:skin/12};
-}
+import {buildSkin35} from './mesh35.js';
+export {batchStone,fractureSpans} from './mesh35.js';
 
-// A hidden fracture face is always between two pieces from one parent. Show
-// the full cut of that member when its first piece detaches. Store spans once
-// and bridge the smallest gaps if a collapse makes the draw list too long.
-export function fractureSpans(packed,skin,bodies){
- const spans=[];
- for(let t=skin;t<packed.length/12;t+=3){
-  const id=bodies[packed[t*12+9]*12+10],last=spans.at(-1);
-  if(last&&last.id===id)last.end=t+3;
-  else spans.push({id,first:t,end:t+3});
- }
- return spans;
-}
 export function exposedSpans(b){
  const p=b.source,parts=p.bodies,open=b.open;
  const runs=[{first:0,end:b.skin}];
@@ -267,7 +147,7 @@ export function exposedSpans(b){
  b.mesh.runs=runs;
 }
 
-export async function makeRenderer(canvas,report,targetSize=null,machine='crane',initialDistrict=undefined){
+export async function makeRenderer(canvas,report,targetSize=null,machine='crane',initialDistrict=undefined,progress=null){
  const earth=machine!=='crane',sandbox=machine==='sandbox',demolition=!earth||sandbox;
  if(!navigator.gpu) throw Error('WebGPU is unavailable. Open this address in a current hardware-accelerated Chrome browser on a desktop computer.');
  const gpu=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
@@ -275,13 +155,22 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
  const dev=await gpu.requestDevice(),q=dev.queue,screen=navigator.gpu.getPreferredCanvasFormat(),fmt='rgba16float';
  const ctx=canvas.getContext('webgpu');
  dev.addEventListener('uncapturederror',e=>report(e.error.message));
- dev.lost.then(v=>report('The GPU connection closed. Reload this tab. '+v.message));
+ let released=false;
+ dev.lost.then(v=>{if(!released)report('The GPU connection closed. Reload this tab. '+v.message)});
+ // Release the render targets and texture banks before a replacement
+ // player loads. Pages the browser intends to restore keep their state.
+ globalThis.addEventListener?.('pagehide',e=>{
+   if(!e.persisted&&!released){
+     released=true;ctx.unconfigure();dev.destroy()
+   }
+ });
  ctx.configure({device:dev,format:screen,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
  const T=GPUTextureUsage,B=GPUBufferUsage,S=GPUShaderStage;
  function buffer(size,usage,data){const b=dev.createBuffer({size,usage:usage|B.COPY_DST});if(data)q.writeBuffer(b,0,data);return b}
  function geom(g){return {v:buffer(g.vertices.byteLength,B.VERTEX,g.vertices),i:buffer(g.indices.byteLength,B.INDEX,g.indices),n:g.indices.length}}
  const tex=(w,h,format,flags=T.RENDER_ATTACHMENT,samples=1,levels=1)=>dev.createTexture({size:[w,h],format,usage:flags,sampleCount:samples,mipLevelCount:levels});
- const fetchText=async name=>{const r=await fetch(name);if(!r.ok)throw Error('Missing '+name);return r.text()};
+ let loadedLayers=0;
+ const fetchText=async name=>{const r=await fetch(name+'?v=impact1');if(!r.ok)throw Error('Missing '+name);return r.text()};
  async function stoneTexture(file){
   const res=await fetch(file),d=new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   const map=tex(512,512,'rgba8unorm',T.COPY_DST|T.TEXTURE_BINDING,1,10);
@@ -292,22 +181,47 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
  }
  // Fully prefiltered linear data maps. Only demolition loads the scan bank.
  async function facadeMaps(path,needed){
-  const size=needed?1024:1,layers=needed?(path==='facades.z'?14:16):1;
+  const size=needed?1024:1,layers=needed?(path==='facades.z'?14:18):1;
   const bank=dev.createTexture({label:'Masonry • surface and response',size:[size,size,layers],format:'rgba8unorm',usage:T.COPY_DST|T.TEXTURE_BINDING,mipLevelCount:needed?11:1});
   if(needed){
     const prefix=path.slice(0,-2);
-    const pieces=await Promise.all([0,1,2,3].map(async i=>{
-      const response=await fetch(prefix+'-'+i+'.bin');
-      if(!response.ok)throw Error('Could not load surface detail. Check the connection and retry.');
-      return response.arrayBuffer()
-    }));
-    const bytes=new Uint8Array(await new Response(new Blob(pieces).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-    if(bytes.length!==layers*5592404)throw Error('Incomplete masonry texture bank');
-    let off=0;
-    for(let layer=0;layer<layers;layer++)for(let mip=0,w=size;w;mip++,w>>=1){
-      q.writeTexture({texture:bank,mipLevel:mip,origin:[0,0,layer]},bytes.subarray(off,off+w*w*4),{bytesPerRow:w*4},[w,w,1]);
-      off+=w*w*4;
-    }
+    // Each bank is one deflate stream split across four HTTP resources.
+    // Download concurrently, inflate in order and upload one complete mip
+    // chain at a time. No full-size decoded bank or concatenated Blob.
+    const parts=await Promise.all([0,1,2,3].map(i=>fetch(prefix+'-'+i+'.bin'+(prefix==='worksite18'?'?v=impact1':''))));
+    if(parts.some(r=>!r.ok||!r.body))throw Error('Could not load surface detail. Check the connection and retry.');
+    const inflater=new DecompressionStream('deflate');
+    const pump=async()=>{
+      for(let i=0;i<parts.length;i++)
+         await parts[i].body.pipeTo(inflater.writable,{preventClose:i<parts.length-1})
+    };
+    const stage=async()=>{
+      const bytes=new Uint8Array(5592404),reader=inflater.readable.getReader();
+      let layer=0,at=0;
+      try{
+        for(;;){
+          const {value,done}=await reader.read();if(done)break;
+          for(let i=0;i<value.length;){
+            if(layer>=layers)throw Error('Unexpected data after the last surface');
+            const n=Math.min(value.length-i,bytes.length-at);
+            bytes.set(value.subarray(i,i+n),at);at+=n;i+=n;
+            if(at!==bytes.length)continue;
+            let off=0;
+            for(let mip=0,w=size;w;mip++,w>>=1){
+              q.writeTexture({texture:bank,mipLevel:mip,origin:[0,0,layer]},bytes.subarray(off,off+w*w*4),{bytesPerRow:w*4},[w,w,1]);
+              off+=w*w*4;
+            }
+            layer++;at=0;
+            if(progress)progress(++loadedLayers);
+            // Bound staging memory while inflating two banks concurrently.
+            if(layer%4===0)await q.onSubmittedWorkDone()
+          }
+        }
+        if(at||layer!==layers)throw Error('Incomplete masonry texture bank');
+      }catch(e){await reader.cancel().catch(()=>{});throw e}
+      finally{reader.releaseLock()}
+    };
+    await Promise.all([stage(),pump()]);
   }
   return bank.createView({dimension:'2d-array'});
  }
@@ -316,9 +230,14 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
   k==='grader'?(await import('./fleetRig15.js')).createGraderRig():k==='truck'?(await import('./truckRig.js')).createTruckRig():k==='crane'?loadRig():(await import('./rig7.js')).loadRig7(k);
  const stone=path=>demolition?stoneTexture(path):tex(1,1,'rgba8unorm',T.TEXTURE_BINDING).createView();
  const [rigs,code,cm,cl,fxCode,facades,worksite,finish18,film]=await Promise.all([Promise.all(types.map(loadKind)),fetchText('yard.wgsl'),stone('core.bin'),stone('spall.bin'),fetchText('effects.wgsl'),facadeMaps('facades.z',demolition),facadeMaps('worksite18.z',true),fetchText('weathering18.wgsl'),fetchText('film18.wgsl').then(s=>makeFilm(dev,screen,s))]);
- const [wet,precip]=await Promise.all(['wet16.wgsl','precip16.wgsl'].map(fetchText));
- const module=dev.createShaderModule({code:code+'\n'+wet+'\n'+precip+'\n'+finish18}), info=await module.getCompilationInfo();
+ const [wet,precip,chipCode,chipBank]=await Promise.all([fetchText('wet16.wgsl'),fetchText('precip16.wgsl'),fetchText('chips34.wgsl'),fetch('chips34.bin').then(async res=>{
+    if(!res.ok)throw Error('The Houdini chip bank is missing');
+    const v=await res.arrayBuffer();if(v.byteLength!==32*24*3*32)throw Error('Incomplete chip shapes');
+    return buffer(v.byteLength,B.STORAGE,new Float32Array(v));
+ })]);
+ const module=dev.createShaderModule({code:code+'\n'+wet+'\n'+precip+'\n'+finish18+'\n'+chipCode}), info=await module.getCompilationInfo();
  const err=info.messages.filter(x=>x.type==='error');if(err.length)throw Error(err.map(m=>m.lineNum+' '+m.message).join(' '));
+ const seams=await seamStream34(dev);
  const shadows=shadowSchedule21();
  const atlas=3072,shadowTex=tex(atlas,atlas,'depth32float',T.RENDER_ATTACHMENT|T.TEXTURE_BINDING);
  const shadowView=shadowTex.createView();let sun=unit([-.43,-.62,.84]);
@@ -335,13 +254,20 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    const ids=windscreen19(a.rig);a.cabMesh={v:a.mesh.v,i:buffer(ids.byteLength,B.INDEX,ids),n:ids.length}
  }
  const hoist=actors.find(a=>a.kind==='crane');
- const layout1=dev.createBindGroupLayout({entries:[{texture:{sampleType:'depth'}},{sampler:{type:'comparison'}},{texture:{}},{texture:{}},{sampler:{}},{texture:{viewDimension:'2d-array'}},{texture:{viewDimension:'2d-array'}}].map((a,binding)=>({...a,binding,visibility:S.FRAGMENT}))});
+ // The actor now needs just its pose writer and the live transforms.
+ // Vertex/index data, including the cab view, has already been uploaded.
+ for(const a of actors)a.rig={matrices:a.rig.matrices,update:a.rig.update};
+ rigs.length=0;
+ const aa=4;
+ const probe34=await reflections34(dev,aa,rows22,frame);
+ const layout1=dev.createBindGroupLayout({entries:[{texture:{sampleType:'depth'}},{sampler:{type:'comparison'}},{texture:{}},{texture:{}},{sampler:{}},{texture:{viewDimension:'2d-array'}},{texture:{viewDimension:'2d-array'}},{texture:{viewDimension:'cube'}}].map((a,binding)=>({...a,binding,visibility:S.FRAGMENT}))});
  const sampler=dev.createSampler({addressModeU:'repeat',addressModeV:'repeat',minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',maxAnisotropy:4});
- const textures=dev.createBindGroup({layout:layout1,entries:[shadowView,dev.createSampler({compare:'less-equal',minFilter:'linear',magFilter:'linear'}),cm,cl,sampler,facades,worksite].map((resource,binding)=>({binding,resource}))});
+ const materials34=probe=>dev.createBindGroup({layout:layout1,entries:[shadowView,dev.createSampler({compare:'less-equal',minFilter:'linear',magFilter:'linear'}),cm,cl,sampler,facades,worksite,probe].map((resource,binding)=>({binding,resource}))});
+ const textures=materials34(probe34.view),probeMaterials=materials34(probe34.blank);
  const normal=dev.createPipelineLayout({bindGroupLayouts:[layout0,layout1]}),depth=dev.createPipelineLayout({bindGroupLayouts:[layout0]});
  const small={arrayStride:40,attributes:[0,12,24,36].map((offset,shaderLocation)=>({shaderLocation,offset,format:shaderLocation===3?'float32':'float32x3'}))};
  const wall={arrayStride:48,attributes:[0,12,24,32].map((offset,shaderLocation)=>({shaderLocation,offset,format:['float32x3','float32x3','float32x2','float32x4'][shaderLocation]}))};
- const aa=4;
+ const grainInput={arrayStride:48,stepMode:'instance',attributes:[0,16,32].map((offset,shaderLocation)=>({shaderLocation,offset,format:'float32x4'}))};
  const cab20=sandbox?await cabRenderer20(dev,fmt,aa,film,await fetchText('cab20.wgsl')):null;
  function pickCab20(e){
    const rect=canvas.getBoundingClientRect();
@@ -351,12 +277,16 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
  function pipeline(name,d=false,capture=''){
    const sky=name==='sky';
    return dev.createRenderPipelineAsync({label:capture||name+(d?' shadow':''),layout:d?depth:normal,
-    vertex:{module,entryPoint:sky?'skyV':name+(d?'D':''),buffers:sky?[]:[name==='stone'?wall:name==='decor'?street:small]},
-    fragment:d?undefined:{module,entryPoint:capture||(sky?'skyF':'solid'),targets:[{format:capture?'rgba32uint':fmt}]},
+    vertex:{module,entryPoint:sky?'skyV':name+(d?'D':''),buffers:sky?[]:[name==='chip34'?grainInput:name==='stone'?wall:name==='decor'?street:small]},
+    fragment:d?undefined:{module,entryPoint:capture||(sky?'skyF':name==='chip34'?'chip34F':'solid'),
+      // Only color uses material-specific pipelines. The sensor pass
+      // always follows the complete material and identity path.
+      constants:!capture&&!sky&&name!=='chip34'?{family35:name==='rig'?1:name==='stone'?2:3}:{},targets:[{format:capture?'rgba32uint':fmt}]},
     primitive:{topology:'triangle-list',cullMode:sky||name==='yard'||name==='decor'?'none':'back'},
     multisample:{count:d||capture?1:aa},
     depthStencil:{format:d?'depth32float':'depth24plus',depthCompare:sky?'less-equal':'less',depthWriteEnabled:!sky,depthBias:d?2:0,depthBiasSlopeScale:d?1.55:0}});
  }
+ const chipsReady=Promise.all([pipeline('chip34'),pipeline('chip34',true),pipeline('chip34',false,'captureChip34')]);
  const weatherFX=await dev.createRenderPipelineAsync({label:'Wind, rain and wheel wakes',layout:dev.createPipelineLayout({bindGroupLayouts:[layout0]}),
   vertex:{module,entryPoint:'rainV'},fragment:{module,entryPoint:'rainF',targets:[{format:fmt,blend:{
     color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'zero',dstFactor:'one'}}}]},
@@ -368,6 +298,7 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    pipeline(name,false,'capture'+['Rig','Stone','Yard','Decor','Sky','Props','Blade'][i])));
  const [rigP,rigZ,wallP,wallZ,siteP,siteZ,decorP,decorZ,skyP,fx,[rigS,wallS,siteS,decorS,skyS,propsS,bladeS]]=await Promise.all([pipeline('rig'),pipeline('rig',true),pipeline('stone'),pipeline('stone',true),pipeline('yard'),pipeline('yard',true),pipeline('decor'),pipeline('decor',true),pipeline('sky'),createEffects(dev,layout0,fmt,aa,fxCode,layout1,textures),sensorPass]);
 
+ const [chipP,chipZ,chipS]=await chipsReady;
  let yard,cells,identity,waterline=0,parcels=[],furniture,furnitureSource,furnitureTick=-1,streetCount=0;
  function district(settings){
    const key=settings?JSON.stringify([settings.seed,settings.district,settings.fleet]):'default';
@@ -403,8 +334,8 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
  }
  function createBlock(index){
   const uniform=actors.length+index,poses=buffer(2048*48,B.STORAGE);
-  const group=dev.createBindGroup({layout:layout0,entries:[uniform,hoist.joints,poses].map((b,binding)=>({binding,resource:binding?{buffer:b}:rows22.range(b)}))});
-  return {group,uniform,poses,mesh:{n:0},cuts:{n:0},finish:{n:0},generation:-1,rev:-1,clock:-1,box:{center:[0,0,0],extent:[0,0,0]}};
+  const group=dev.createBindGroup({layout:layout0,entries:[uniform,chipBank,poses].map((b,binding)=>({binding,resource:binding?{buffer:b}:rows22.range(b)}))});
+  return {group,uniform,poses,grains:{n:0},mesh:{n:0},cuts:{n:0},finish:{n:0},generation:-1,rev:-1,clock:-1,box:{center:[0,0,0],extent:[0,0,0]}};
  }
  function upload(g,stream){
   g.n=stream.length/12;if(!g.n)return;
@@ -428,38 +359,116 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
     if(z-r<z0)z0=z-r;if(z+r>z1)z1=z+r;
    }
   }
+  // Fast flakes can cross a frustum boundary before the wall behind
+  // them. Include their live bounds even when every large piece rests.
+  const flakes=p.grains;
+  if(flakes)for(let j=0;j<flakes.length;j+=12){
+    const x=flakes[j],y=flakes[j+1],z=flakes[j+2],r=flakes[j+3]*1.14;
+    x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r);
+    z0=Math.min(z0,z-r);z1=Math.max(z1,z+r);
+  }
   const {center:m,extent:d}=b.box,c=anchor[0],s=anchor[1],x=.5*(x0+x1),y=.5*(y0+y1);
   m[0]=anchor[12]+c*x-s*y;m[1]=anchor[13]+s*x+c*y;m[2]=anchor[14]+(z0+z1)*.5;
   d[0]=.5*(Math.abs(c)*(x1-x0)+Math.abs(s)*(y1-y0));
   d[1]=.5*(Math.abs(s)*(x1-x0)+Math.abs(c)*(y1-y0));d[2]=.5*(z1-z0);
  }
- function bindLot(b,p,lot,i,streetIndex){
-  const s=p.state;
-  const parcel=lot?.street?parcels[streetIndex]:null;
-  if(s.generation!==b.generation||b.source!==p||b.art!==parcel){
-   if(b.art!==parcel){
+ function skinKey(b,p,lot,parcel){
+   const site=parcel?lot.site:null,shape=p.shape34;
+   const placement=site?[site.x,site.y,site.z,site.yaw,lot.kind,lot.width,lot.story].join('/'):'';
+   const artwork=b.art!==parcel||b.placement!==placement;
+   const rebuild=artwork||b.source!==p||!shape||b.shape!==shape||b.open?.length!==p.state.count;
+   return {placement,shape,artwork,rebuild}
+ }
+ function installSkin(b,p,lot,i,parcel,key,baked){
+   const {placement,shape,artwork,rebuild}=key,s=p.state;
+   if(artwork){
     b.full?.v.destroy();b.full?.i.destroy();
     b.full=parcel?geom(indexedStreet(lot,parcel)):null;
    }
-   b.art=parcel;b.street=!!parcel;
-   b.source=p;b.generation=s.generation;b.rev=-1;b.clock=-1;b.sleep=-1;
+   b.art=parcel;b.street=!!parcel;b.placement=placement;b.shape=shape;
+   b.source=p;b.generation=s.generation;b.rev=-1;b.cutVersion=-1;b.clock=-1;b.sleep=-1;
+   b.broken=-1;b.grainClock=-1;b.grains.n=0;b.chipBorn=-1;b.resting=false;
    if(p.bodies.byteLength>b.poses.size)throw Error('Building exceeds 2,048 rigid pieces');
-   const {packed,skin}=batchStone(p.mesh);
-   if(i<3&&!b.cuts.v)b.cuts.v=buffer(256*1024,B.VERTEX);
-   b.skin=skin;b.spans=fractureSpans(packed,skin,p.bodies);
-   b.open=new Uint8Array(s.count);b.broken=-1;
-   upload(b.mesh,packed);
-   const decor=b.street?bindStreet(p,lot,parcel):null;
-   upload(b.finish,decor?decor.stream:cutFinishes(p,lot));
-   b.radii=new Float32Array(s.count);
-   for(let t=0;t<packed.length;t+=12){
-    const k=packed[t+9],r=packed[t]**2+packed[t+1]**2+packed[t+2]**2;
-    if(r>b.radii[k])b.radii[k]=r;
+   if(rebuild){
+    const {packed,skin,spans,radii,finish}=baked??buildSkin35(p,lot,parcel);
+    if(i<3)seams.reserve(b.cuts,s.bondCount);
+    if(!b.grains.v)b.grains.v=buffer(i<3?65536:16384,B.VERTEX);
+    b.skin=skin;b.spans=spans;b.open=new Uint8Array(s.count);b.radii=radii;
+    upload(b.mesh,packed);upload(b.finish,finish);
+   }else b.open.fill(0);
+ }
+ // Prepare the artwork from the rest pose, before the loading rehearsal
+ // can detach the first piece. Keep the depth/shadow and sensor geometry
+ // identical. Existing meshes on a neighboring lot stay in place.
+ async function prepare(p,onprogress){
+   if(!sandbox||!p.cranes)return;
+   const jobs=[];
+   let street=0;
+   for(const [i,body] of p.cranes.entries()){
+     const b=blocks[i]??(blocks[i]=createBlock(i));
+     const lot=p.plan.lots[i],art=lot.street?parcels[street++]:null;
+     if(b.source===body&&b.generation===body.state.generation&&b.art===art)continue;
+     const key=skinKey(b,body,lot,art);
+     if(key.rebuild)jobs.push({i,b,body,lot,art,key,generation:body.state.generation});
+     else installSkin(b,body,lot,i,art,key)
    }
-   for(let j=0;j<b.radii.length;j++)b.radii[j]=Math.max(Math.sqrt(b.radii[j])+.34,decor?.radii[j]||0);
+   if(!jobs.length)return;
+   let finished=0,next=0;
+   const lanes=Math.min(jobs.length,(navigator.hardwareConcurrency||4)>4?2:1);
+   async function lane(){
+     let worker;
+     try{
+       if(typeof Worker!=='undefined'){
+         try{worker=new Worker(new URL('./mesh35-worker.js',import.meta.url),{type:'module',name:'Earthworks facades'})}catch{}
+       }
+       while(next<jobs.length&&!released){
+         const {i,b,body,lot,art,key,generation}=jobs[next++];
+         let baked=null;
+         if(worker){
+           // Each copy covers one parcel, never the district-wide heap.
+           const mesh=body.mesh.slice(),bodies=body.bodies.slice();
+           const parcel=art?{vertices:art.vertices,indices:art.indices}:null;
+           baked=await new Promise(resolve=>{
+             worker.onmessage=e=>resolve(e.data);
+             worker.onerror=e=>{e.preventDefault();resolve(null)};
+             worker.onmessageerror=()=>resolve(null);
+             try{worker.postMessage({mesh,bodies,lot,parcel},[mesh.buffer,bodies.buffer])}catch{resolve(null)}
+           });
+           if(baked?.failure)throw Error(baked.failure);
+           if(!baked){worker.terminate();worker=null}
+         }
+         if(released)return;
+         if(body.state.generation!==generation)throw Error('Building changed during preparation');
+         installSkin(b,body,lot,i,art,key,baked);
+         onprogress?.(++finished,jobs.length);
+         // Do not queue an entire district of temporary upload buffers.
+         await q.onSubmittedWorkDone()
+       }
+     }finally{worker?.terminate()}
+   }
+   await Promise.all(Array.from({length:lanes},lane));
+ }
+ function bindLot(encoder,b,p,lot,i,streetIndex){
+  const s=p.state;
+  const parcel=lot?.street?parcels[streetIndex]:null;
+  if(s.generation!==b.generation||b.source!==p||b.art!==parcel){
+    installSkin(b,p,lot,i,parcel,skinKey(b,p,lot,parcel))
+  }
+  let touched34=false;
+  if(p.grains&&(b.grainClock!==s.time||b.chipBorn!==p.fractureStats.emitted)){
+    b.grainClock=s.time;
+    if(!p.fractureStats.moving&&b.grains.n===p.grains.length/12&&b.resting&&b.chipBorn===p.fractureStats.emitted&&!p.fractureStats.shoves){
+        // A settled draw remains resident. Terrain edits wake the native field.
+    }else {upload(b.grains,p.grains);touched34=!!b.grains.n;}
+    b.resting=!p.fractureStats.moving;
+    b.chipBorn=p.fractureStats.emitted;
   }
   const changed=b.rev!==p.revision;
-  if(changed){b.rev=p.revision;upload(b.cuts,p.cracks);}
+  if(changed)b.rev=p.revision;
+  if(b.cutVersion!==p.cutVersion){
+    seams.upload(encoder,b.cuts,p,b.cutVersion>=0&&b.cutVersion+1===p.cutVersion&&b.cuts.n>0);
+    b.cutVersion=p.cutVersion;
+  }
   if(b.broken!==s.broken)exposedSpans(b);
   const poseChanged=changed||b.clock<0||b.broken!==s.broken||b.sleep!==s.sleeping||(s.broken>s.sleeping&&b.clock!==s.time);
   if(poseChanged){
@@ -467,7 +476,7 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    b.clock=s.time;b.sleep=s.sleeping;b.broken=s.broken;
   }
   siteMatrix(anchor,lot?.site);
-  if(poseChanged||b.wx!==anchor[12]||b.wy!==anchor[13]||b.wz!==anchor[14]||b.wc!==anchor[0]||b.ws!==anchor[1]){
+  if(touched34||poseChanged||b.wx!==anchor[12]||b.wy!==anchor[13]||b.wz!==anchor[14]||b.wc!==anchor[0]||b.ws!==anchor[1]){
     bounds(b,p,anchor);b.wx=anchor[12];b.wy=anchor[13];b.wz=anchor[14];b.wc=anchor[0];b.ws=anchor[1];
   }
   // Building uniforms: palette, floors, weathering seed, is a street facade.
@@ -484,7 +493,7 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
  // A world-locked sun projection covers both kerbs, all four corners and the
  // moving crane. The depth interval also encloses the tall roof ornaments.
  const focusSun=sandbox?[0,-2,6]:earth?[1,1,2.5]:[5,1,3.7];
- frame(data,16,vec(focusSun,sun,sandbox?82:44),focusSun,sandbox?69:27.5,sandbox?62:27.5,true);
+ frame(data,16,vec(focusSun,sun,sandbox?82:44),focusSun,sandbox?42:27.5,sandbox?38:27.5,true);
  let sizeDue=true;new ResizeObserver(()=>sizeDue=true).observe(canvas);
  function resize(){
    const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
@@ -514,8 +523,10 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    const az=(look==='late'?-2.88:look==='dappled'?-2.155:-2.315)+(look==='survey'?0:.00072*sunSeconds);
    const altitude=look==='late'?.343:look==='survey'?.842:look==='dappled'?.666:.599+.029*Math.cos(sunSeconds*.006);
    sun=[Math.cos(az)*Math.cos(altitude),Math.sin(az)*Math.cos(altitude),Math.sin(altitude)];
-   frame(data,16,vec(focusSun,sun,sandbox?92:48),focusSun,sandbox?69:27.5,sandbox?62:27.5,true);
+   frame(data,16,vec(focusSun,sun,sandbox?92:48),focusSun,sandbox?42:27.5,sandbox?38:27.5,true);
    data.set(sun,48);data[51]=quality>=.84?1:0;
+   // The active camera always sees the full set. Shadow 2 cm chips
+   // would be subpixel in the 84 m atlas and can alias as they rotate.
    // A single world-space stream is shared by shadows, color, mirrors and sensor attachments.
    const fragments=spalls23?.(p.field23);spallCount=(fragments?.n||0)/3;
    const wx=p.weather,warning=sandbox&&p.fleet.enabled?drums(p.fleet.nav.obstacles):null;
@@ -566,7 +577,11 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
        if(sandbox)data.set([plan.site.x,plan.site.y,plan.site.yaw,-1],56);
        else data.set([plan.mode===2?0:3.3,(plan.bays??3)*(plan.bays===4?1.08:1.18)+.22,plan.mode===2?2.05:.17,0],56);
      }else{
-       data.set(wheeled?[s.x,s.y,s.z??0]:s.tip,52);data.set([s.x,s.y,s.yaw,a.kind==='excavator'?1:wheeled?3:2],56);
+       data.set(wheeled?[s.x,s.y,s.z??0]:s.tip,52);// The fractional part stores a normalized working dose without
+       // changing the terrain's excavator / blade class test.
+       const dose=a.kind==='excavator'?.81*(s.cutKg||0)/2200+.19*(s.bucketKg||0)/1500:
+         a.kind==='dozer'?.75*(s.pushedKg||0)/8000+.25*(s.wedgeKg||0)/3300:0;
+       data.set([s.x,s.y,s.yaw,(a.kind==='excavator'?1:wheeled?3:2)+.375*Math.min(1,Math.max(0,dose))],56);
      }
      data[47]=actorCode[a.kind];data[55]=waterline;
      rows22.put(a.uniform,data);
@@ -577,22 +592,23 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    if(demolition){
      while(blocks.length>buildings.length){
        const b=blocks.pop();
-       b.poses.destroy();
-       for(const g of [b.mesh,b.finish,b.full,b.cuts]){g?.v?.destroy();g?.i?.destroy();}
+       b.poses.destroy();b.cuts.previous?.destroy();b.cuts.patch?.destroy();
+       for(const g of [b.mesh,b.finish,b.full,b.cuts,b.grains]){g?.v?.destroy();g?.i?.destroy();}
      }
+     fx.stats.flakes=0;
      let nextParcel=0;
      for(let i=0;i<buildings.length;i++){
        const b=blocks[i]??(blocks[i]=createBlock(i));
-       bindLot(b,buildings[i],lots?.[i],i,lots?.[i]?.street?nextParcel++:-1);
+       bindLot(encoder,b,buildings[i],lots?.[i],i,lots?.[i]?.street?nextParcel++:-1);fx.stats.flakes+=b.grains.n;
      }
      fx.advance(buildings,dt,lots,sandbox?crane:null,plan.site,sandbox?p.furniture:null,sandbox?p:null,cam);
    }
 
    const entries22=actors.length+blocks.length;rows22.flush(entries22);
-   const paint=(pass,shadow,capture=false,reflected=false)=>{
+   const paint=(pass,shadow,capture=false,reflected=false,probe=false)=>{
      const site=capture?siteS:shadow?siteZ:siteP,rig=capture?rigS:shadow?rigZ:rigP;
      const wall=capture?wallS:shadow?wallZ:wallP,decor=capture?decorS:shadow?decorZ:decorP;
-     pass.setBindGroup(0,sandbox?hoist.group:primary.group);if(!shadow)pass.setBindGroup(1,textures);
+     pass.setBindGroup(0,sandbox?hoist.group:primary.group);if(!shadow)pass.setBindGroup(1,probe?probeMaterials:textures);
      const submit=(pipe,g)=>{if(!g.n)return;pass.setPipeline(pipe);pass.setVertexBuffer(0,g.v);
         if(g.i){pass.setIndexBuffer(g.i,'uint32');pass.drawIndexed(g.n);}
         else if(g.runs){for(const run of g.runs)pass.draw(run.end-run.first,1,run.first);}
@@ -609,7 +625,7 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
      }
      if(shadow)shadowDrawn=count;else {drawn=count;rigCount=0;}
      for(const a of actors){
-       if(a.skip||!visible(a.box,clip))continue;
+       if(probe||a.skip||!visible(a.box,clip))continue;
        pass.setBindGroup(0,a.group);
        const used=!shadow&&!reflected&&a.kind===cam.cab?a.cabMesh:a.mesh;
        submit(rig,used);if(!shadow)rigCount+=used.n/3;
@@ -631,6 +647,10 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
          // original indexed mesh shades identically at one third the cost.
          submit(site,b.full);
         }
+        if(b.grains.n&&!reflected&&!probe&&(!shadow||quality>.90||!sandbox||p.stats.broken-p.stats.sleeping<190||sensors.due(p.clock))){
+          pass.setPipeline(capture?chipS:shadow?chipZ:chipP);pass.setVertexBuffer(0,b.grains.v);pass.draw(72,b.grains.n);
+          if(!shadow&&!capture)stoneCount+=24*b.grains.n;
+        }
         if(!shadow){
          submit(wall,b.cuts);
          stoneCount+=((split?b.mesh.n+b.finish.n:b.full.n)+b.cuts.n)/3;
@@ -640,7 +660,7 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
      }
      if(earth){pass.setBindGroup(0,primary.group);terrain.paint(pass,shadow,capture);}
      if(!shadow){
-       pass.setPipeline(capture?skyS:skyP);pass.setBindGroup(0,primary.group);pass.setBindGroup(1,textures);pass.draw(3);
+       pass.setPipeline(capture?skyS:skyP);pass.setBindGroup(0,primary.group);pass.setBindGroup(1,probe?probeMaterials:textures);pass.draw(3);
        if(!reflected&&!capture&&earth)terrain.dust(pass);
        if(!reflected&&!capture&&demolition){pass.setBindGroup(0,hoist.group);fx.paint(pass);}
        if(!reflected&&!capture&&wx){
@@ -654,6 +674,8 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    };
    if(trace21)trace21[4]=performance.now();
    if(!sandbox||sunTick===p.clock)paint(encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:shadowView,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}}),true);
+   if(sandbox&&look!=='survey')probe34.update(encoder,p,data,entries22,paint,look,
+        sensors.due(p.clock),sunTick===p.clock && quality<=.9,!!cam.mirrors);
    if(trace21)trace21[5]=performance.now();
    const out=(target??ctx.getCurrentTexture()).createView();
    if(trace21)trace21[6]=performance.now();
@@ -677,10 +699,10 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
     }
    }
    prevCab=cam.cab||'';
-   film.composite(encoder,out,look,(plan.bloom??28)*.01,false);
+   film.composite(encoder,out,look,(plan.bloom??28)*.01,false,cam.focus34||0);
    q.submit([encoder.finish()]);readback?.();
    if(trace21)trace21[8]=performance.now();
  }
- return {draw,dev,district,sensors,shadows,transfer22:rows22.stats,pickCab20,cabTriangles:cab20?.triangles,get dust(){return fx?.stats},pick:(cx,cy)=>pickBed(data,canvas.getBoundingClientRect(),cx,cy,terrain?.height),project:xyz=>projectPoint(data,canvas.getBoundingClientRect(),xyz),get culled(){return {drawn,shadowDrawn,total:yard.n/3,buildings:stoneCount,spalls:spallCount,streetVisible:streetCount,streetTotal:parcels.length,furniture:(furniture?.n||0)/3}},info:[gpu.info?.vendor,gpu.info?.architecture,gpu.info?.description].filter(Boolean).join(' '),
+ return {draw,prepare,dev,district,sensors,shadows,seams:seams.stats,probe:probe34.stats,transfer22:rows22.stats,pickCab20,cabTriangles:cab20?.triangles,get dust(){return fx?.stats},pick:(cx,cy)=>pickBed(data,canvas.getBoundingClientRect(),cx,cy,terrain?.height),project:xyz=>projectPoint(data,canvas.getBoundingClientRect(),xyz),get culled(){return {drawn,shadowDrawn,total:yard.n/3,buildings:stoneCount,spalls:spallCount,streetVisible:streetCount,streetTotal:parcels.length,furniture:(furniture?.n||0)/3}},info:[gpu.info?.vendor,gpu.info?.architecture,gpu.info?.description].filter(Boolean).join(' '),
    setScale(s){if(s!==quality){quality=s;sizeDue=true;}},get scale(){return quality},get triangles(){return drawn+rigCount+stoneCount+spallCount+(furniture?.n||0)/3+(terrain?.triangles||0);},done:()=>q.onSubmittedWorkDone()};
 }

@@ -69,11 +69,12 @@ fn lightAt(p:vec3f)->f32{
    let rim=.15*facing+.107*(c-.45)+.034*b;
    let thin=1.-smoothstep(.18,1.1,density);
    let floorLight=smoothstep(.02,.59,i.world.z-i.state.y);
-   let trans=1.-.208*density*(1.-.68*t);
+   let trans=exp(-.39*density*(1.-.55*t));
+   let scatter=pow(clamp(.5+.5*i.incident.z,0.,1.),10.)*(1.-f.wx.z);
    let sky=mix(vec3f(.48,.50,.54),vec3f(.72,.754,.798),floorLight);
    let available=visibility*(1.-.81*f.wx.z);
    let sun=vec3f(.511,.399,.261)*available*(1.+(.45+.92*thin)*phase+rim);
-   let color=i.tint.rgb*(sky+sun)*trans*(.99+rim);
+   let color=i.tint.rgb*(sky+sun)*trans*(.99+rim)+vec3f(.28,.18,.09)*scatter*visibility*(.6+.5*thin);
    return vec4f(color,alpha);
  }
  // Seeded chip silhouettes and three independently lit bevels.

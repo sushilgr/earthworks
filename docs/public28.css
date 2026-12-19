@@ -6,7 +6,17 @@
 #tour28 .top a:first-child{font:700 32px/1 "DIN Condensed","Arial Narrow",sans-serif;padding:0;background:none;border:0}
 #tour28 i{background:repeating-linear-gradient(var(--gold) 0 5px,transparent 5px 7px);display:inline-block;width:28px;height:19px;transform:skew(-28deg);clip-path:polygon(0 0,100% 0,63% 100%,0 100%)}
 #tour28 :is(.top span,small){text-transform:uppercase;font-weight:650;letter-spacing:.115em;font-size:13px}
-#tour28 .top button{margin-left:auto}
+#tour28 .top button[data-act=inspect]{margin-left:auto}
+#tour28 [data-act=inspect][aria-expanded=true]{color:var(--gold);border-color:currentColor}
+#tour28 #physics34{position:absolute;top:calc(var(--edge) + 62px);right:var(--edge);width:clamp(235px,19vw,310px);padding:16px 18px 12px;background:linear-gradient(115deg,rgba(15,25,26,.91),rgba(21,29,30,.83));color:#fffdf6;border:1px solid #f8ebcf35;border-radius:10px;box-shadow:0 12px 36px #17120927;font:500 14px/1.32 "Avenir Next",system-ui,sans-serif;letter-spacing:.006em;text-shadow:none}
+#physics34>div{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#e1ddd2;margin-bottom:11px}
+#physics34>div strong{letter-spacing:.085em;color:#ffbf63;text-transform:uppercase;font-size:11px}
+#physics34 dl{display:grid;grid-template-columns:1fr auto;margin:0;font-variant-numeric:tabular-nums}
+#physics34 :is(dt,dd){margin:0;border-top:1px solid #fff2;padding:8px 0}
+#physics34 dt{color:#e0ded7}
+#physics34 dd{text-align:right;font-weight:680}
+@media(max-width:720px),(max-height:530px){#tour28 #physics34{top:72px;width:218px;padding:9px 12px;font-size:12px}#physics34 :is(dt,dd){padding:4px 0}#tour28 .top{gap:5px}}
+@media(max-width:490px){#tour28 .top a:first-child{font-size:0}#tour28 .top i{margin:0}}
 #tour28 small{color:var(--gold)}
 #tour28 h1{margin:.1em 0 0;font:700 clamp(40px,4.55vw,83px)/1.02 "DIN Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em;color:var(--fg)}
 #tour28 p{max-width:560px;margin:.4em 0 0;font-size:clamp(16px,1.22vw,21px);color:var(--fg)}
@@ -74,3 +84,16 @@ body.public28.tasks28:not(.lab28) #dock28{left:calc(var(--g,18px) + 308px)}
 @media(max-width:1120px){body.public28 header #config span,body.public28 header nav button span{display:none}body.public28.tasks28:not(.lab28) #dock28{left:calc(var(--g,18px) + 234px)}#tour28 .actions{flex-wrap:wrap;max-width:95vw}}
 @media(max-width:880px){body.public28 header #map25,body.public28 header #optics18,body.public28:not(.lab28) header :is(#config,#sculpt){display:none}body.public28 header{gap:4px;padding:0 8px}.public28 header nav button{padding:0 5px}.public28.lab28 .inspector28{position:static;font-size:12px}#tour28 .actions{flex:none}}
 @media(max-width:690px){#studio28 .pick28{grid-template-columns:1fr}body.public28 header nav button{padding:0 5px}body.public28 header button{padding:0 6px}body.lab28 .inspector28{display:none}body.public28.tasks28 #dock28 button:not([data-short=tasks]){display:none}body.public28 header{overflow-x:auto}}
+
+/* Choose the structural material before either run, without a second screen. */
+#tour28 .wall34{display:flex;align-items:center;margin-top:21px;gap:4px;font-size:14px}
+#tour28 .wall34 span{text-transform:uppercase;font-size:11px;margin-right:10px;letter-spacing:.12em;font-weight:700;color:#f2eede}
+#tour28 .wall34 button{min-height:35px;padding:6px 17px;background:#101c1edb;border:1px solid #dfdfdb5c;border-radius:4px;font-size:14px}
+#tour28 .wall34 button[aria-pressed=true]{border-color:#ffc45b;color:#ffd58e;background:#3f311eee}
+#tour28 .wall34 button:hover{border-color:#fff}
+@media(max-width:620px),(max-height:580px){
+ #tour28 .wall34{margin-top:11px}
+ #tour28 .wall34 span{font-size:10px;margin-right:2px}
+ #tour28 .wall34 button{min-height:33px;font-size:12px;padding:4px 10px}
+ #tour28:is([data-state=ready],[data-state=done]) h1{font-size:clamp(33px,7.4vw,58px)}
+}

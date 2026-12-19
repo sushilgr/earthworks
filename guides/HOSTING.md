@@ -7,6 +7,9 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 | Path under the site root | What opens |
 | --- | --- |
 | `start.html` | Main menu and links to both experiences |
+| `update.html` | 30-second impact comparison, chapter controls, English descriptions and MP4 download |
+| `update.html#compare` | Split screen at 00:03. Other chapter links use `#impact`, `#collapse`, `#rigging`, `#materials` or `#light`. |
+| `?tour=1&wall=brick` | Brick collapse followed by the earthmoving tour |
 | `trailer.html` | One-minute film, chapter controls and optional text track |
 | `?tour=1` | Interactive tour with a handoff to free play |
 | `?play=1` | Sandbox and site design tools |
@@ -16,15 +19,19 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 
 ## Serving the assets
 
-Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the trailer as `video/mp4` and its caption track as `text/vtt`. Support byte ranges for seeking in the film. The rendering code reads WGSL as text.
+Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the films as `video/mp4` and their caption tracks as `text/vtt`. Support byte ranges for seeking. The impact player falls back to a local video blob when a chapter jump needs the full file. The rendering code reads WGSL as text.
 
-Serve the binary assets byte-for-byte. The surface banks are split into four numbered parts each. The browser joins the parts in order and inflates each bank once. Keep the rig files and all eight bank parts alongside the application. The JavaScript modules and workers use relative paths.
+Serve the binary assets byte-for-byte. The surface banks are split into four numbered parts each. The browser streams each bank in order and uploads one mip chain at a time. Keep the rig files, `chips34.bin` and all eight bank parts alongside the application. The JavaScript modules and workers use relative paths. Keep `physics.wasm`, `earth.wasm` and `range35.wasm` beside them. Up to two facade workers run only during mesh preparation. The LiDAR workers run independently during a shift.
+
+Replace the entire directory in one change. Old scripts and new WebAssembly files have different layouts. The HTML import maps and asset URLs use a release query parameter for changed files. Keep those parameters in cache keys and serve the underlying filenames unchanged. Refresh any cached copies before testing.
 
 ## Quick check after deployment
 
-1. Open the base URL in a fresh browser profile. Confirm the menu loads, then seek the film to **Physical AI Lab** at 00:40.
+1. Open the base URL. Choose **Impact film · 30s**, seek to **Rigging**, then use **Original trailer** to check **Physical AI Lab** at 00:40.
 2. Open **Sensor explorer**, select a survey and switch between the roof scans.
 3. On WebGPU hardware, start **Guided tour** and take control. In Playground, open the block planner with **C** and the terrain brush with **B**.
 4. Open the Lab and test saving a shift in a disposable browser profile. Refresh and check for **Resume saved shift**.
+
+For playback comparisons, use the [built-in performance tests](UPDATE.md#measure-playback). The measurement stays in the page until the player chooses to save a JSON file.
 
 If the host or project path changes, update the public links in the README and the social preview metadata in the HTML files. Browser saves are local to the origin and site path.

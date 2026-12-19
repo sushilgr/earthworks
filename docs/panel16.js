@@ -132,9 +132,11 @@ export function panel16(save,notify,dirty,trial){
    const [A,B]=await Promise.all(pair.tasks);
    if(!A||!B||A.tick!==packet.tick||B.tick!==packet.tick||A.unit!=='A'||B.unit!=='B')throw Error('Mismatched roof scans');
    observe?.(packet,A,B,pair.stamp);
-   // Live perception shares the scans but never serializes or retains a clip.
-   if(stream===null)return;
+   // Count time-aligned exposures even when capture to a file is off.
+   // Live perception validates the pair without serializing or retaining it.
    stats.matched++;stats.hits+=A.count+B.count;stats.south+=A.count;stats.east+=B.count;
+   if(stream===null)return;
+   stats.recorded++;
    if(!matched||packet.sequence>matched.packet.sequence)matched={packet,A,B,total:A.count+B.count};
    const b=scanRecord22(B),s=scanRecord22(A),a=packet.packed;
    const bytes=8+a.length+b.length+s.length;
@@ -240,7 +242,7 @@ export function panel16(save,notify,dirty,trial){
    const map=$('map16');map.hidden=!map.hidden;$('lidar16').hidden=!map.hidden;
    set('view16',map.hidden?'Show routes':'View LiDAR');view=previous=-1;render(yard)
  };
- function reset(){matched=null;version++;for(const u of units)eyes[u].reset();pairs.clear();stats={matched:0,hits:0,south:0,east:0};previous=last=-100;view=-1;revision=-1;yard=null}
+ function reset(){matched=null;version++;for(const u of units)eyes[u].reset();pairs.clear();stats={matched:0,recorded:0,hits:0,south:0,east:0};previous=last=-100;view=-1;revision=-1;yard=null}
  reset();
  return {recycle22,configure,scanFor,join,render,reset,select,get selected(){return selected},begin:()=>{matched=null;pairs.clear()},get matched(){return matched},
    preview,drain:()=>Promise.all(units.map(u=>eyes[u].drain())),report:()=>({A:{...eyes.A.stats},B:{...eyes.B.stats},...stats}),get latest(){return eyes[selected].latest}}

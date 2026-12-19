@@ -19,3 +19,23 @@ export function motionClock(){
    return grant
  }
 }
+
+// A single delayed refresh on a fast panel can leave a spare display
+// slot. Show the intermediate pose if one more step can repay the debt.
+// Never postpone twice in succession or assume a 30/60 Hz display can.
+export function recoverySlot35(){
+ let fastUntil=0,deferred=false;
+ return function batch(now,dt,ticks,fixed){
+   if(dt<=0){fastUntil=0;deferred=false}
+   else if(dt<11.45)fastUntil=now+260;
+   const unit=fixed?4:1;
+   const n=Math.min(12,Math.floor((ticks+.00001)/unit)*unit);
+   if(n<=0)return 0;
+   if(fixed&&n===8&&ticks<9.99999&&now<fastUntil&&!deferred){
+     deferred=true;
+     return 4
+   }
+   deferred=false;
+   return n
+ }
+}

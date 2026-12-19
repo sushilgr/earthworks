@@ -1,12 +1,12 @@
 // CPU geometry traversal for the roof scanner, independent of every image
 // pass. Two-level BVH: immutable local triangles, live rigid instances. The
 // deformable bed uses exact cell traversal with the renderer's triangle split.
-import {calibration16,scannerCalibration17,appendLidarHead16,proximity19,frontProximity19,inspection21} from './lidar16.js';
+import {calibration16,scannerCalibration17,appendLidarHead16,proximity19,frontProximity19,inspection21} from './lidar16.js?v=impact1';
 import {buildYard} from './yard.js';
 import {partitionYard} from './district.js';
-import {createPhysics} from './physics.js';
+import {createPhysics} from './physics.js?v=impact1';
 import {loadRig,decodeRig} from './rig6.js';
-import {loadRig7,decodeRig7} from './rig7.js';
+import {loadRig7,decodeRig7} from './rig7.js?v=impact1';
 import {createGraderRig} from './fleetRig15.js';
 import {buildTruck} from './truck.js';
 import {buildRock19} from './small19.js';
@@ -49,9 +49,16 @@ export function jitter18(tick,id,beam){
 }
 // Flattened preorder with a jump past the subtree on a rejected bound.
 // An empty split falls back to a count split even for coplanar surfaces.
-function bvh(bounds,maxLeaf=8){
- const n=bounds.length/6,index=new Int32Array(n);for(let i=0;i<n;i++)index[i]=i;
- const nodes=new Float32Array(9*Math.max(1,n*2)),padded=.00005;
+function bvh(bounds,maxLeaf=8,n=bounds.length/6,cache=null){
+ // The top level changes with every exposure. Arrays remain private to a
+ // synchronous raycaster instance. Static triangle trees keep tight storage.
+ if(cache&&(!cache.index||cache.index.length<n)){
+   const cap=Math.max(16,2**Math.ceil(Math.log2(n)));
+   cache.index=new Int32Array(cap);cache.nodes=new Float32Array(18*cap)
+ }
+ const index=cache?.index||new Int32Array(n);
+ for(let i=0;i<n;i++)index[i]=i;
+ const nodes=cache?.nodes||new Float32Array(9*Math.max(1,n*2)),padded=.00005;
  let next=0;
  function visit(a,b,depth){
   const i=next;next+=9;
@@ -64,6 +71,7 @@ function bvh(bounds,maxLeaf=8){
   nodes[i+3]=X+padded;nodes[i+4]=Y+padded;nodes[i+5]=Z+padded;
   if(b-a<=maxLeaf){nodes[i+6]=a;nodes[i+7]=b}
   else{
+   if(cache)nodes[i+6]=nodes[i+7]=0; // a former leaf can become a branch
    const axis=X-x>Y-y?(X-x>Z-z?0:2):(Y-y>Z-z?1:2);
    const split=nodes[i+axis]+nodes[i+axis+3];
    let m=a;
@@ -77,7 +85,7 @@ function bvh(bounds,maxLeaf=8){
   nodes[i+8]=next
  }
  if(n)visit(0,n,0);
- return {nodes,index,end:next}
+ return {nodes:!cache&&next>0&&next*2<nodes.length?nodes.slice(0,next):nodes,index,end:next}
 }
 function shape(raw){
  const n=raw.length/9,bounds=new Float32Array(n*6),tri=new Float32Array(raw.length);
@@ -90,6 +98,8 @@ function shape(raw){
  tree.box=[(s[0]+s[3])*.5,(s[1]+s[4])*.5,(s[2]+s[5])*.5,(s[3]-s[0])*.5,(s[4]-s[1])*.5,(s[5]-s[2])*.5];
  return tree
 }
+import {cutFinishes} from './finish34.js';
+import {bindStreet} from './street_skin.js';
 import {dress22} from './edge22.js';
 function indexed({vertices:v,indices:i},byJoint=false,limit=Infinity){
  const bins=[];
@@ -100,14 +110,7 @@ function indexed({vertices:v,indices:i},byJoint=false,limit=Infinity){
  }
  return bins.map(shape)
 }
-function stones(mesh){
- const bins=[];
- for(let j=0;j<mesh.length;j+=12){
-  const id=mesh[j+9],b=bins[id]??(bins[id]=[]);
-  b.push(mesh[j],mesh[j+1],mesh[j+2])
- }
- return bins.map(shape)
-}
+import {stoneBank34,stonePose34,chipBank34,addChips34} from './raySurface34.js';
 // Static fixture vertices were baked in the world rest frame. Center them
 // on each solver part and unrotate by its rest yaw so a knocked-over fence
 // has exactly the same gaps and tilt in the optical and range sensors.
@@ -168,8 +171,11 @@ function intersect(hit,item,dx,dy,dz){
 }
 // A rigid transform (with optional independent axis scale) maps the local
 // shape into the surveyed world. No inverse matrix is computed per ray.
-function instances(origin){
- const items=[],bounds=[];
+import {range35} from './range35.js';
+function instances(origin,pool,kernel,district){
+ let fast=null;
+ const items=pool.items;
+ let count=0,bounds=pool.bounds,tree=null;
  function add(mesh,m,k,cls,id,site){
   if(!mesh)return;
   let a=m[k],b=m[k+1],c=m[k+2],d=m[k+4],e=m[k+5],f=m[k+6],g=m[k+8],h=m[k+9],j=m[k+10];
@@ -185,10 +191,19 @@ function instances(origin){
   if(Math.abs(ox-origin[0])>MAX+rx||Math.abs(oy-origin[1])>MAX+ry||Math.abs(oz-origin[2])>MAX+rz)return;
   const l=a*a+b*b+c*c,n=d*d+e*e+f*f,o=g*g+h*h+j*j;
   if(!(l*n*o>1e-16))return;
-  bounds.push(ox-rx,oy-ry,oz-rz,ox+rx,oy+ry,oz+rz);
+  const u=6*count;
+  if(u===bounds.length){
+    const next=new Float32Array(u*2);next.set(bounds);pool.bounds=bounds=next
+  }
+  bounds[u]=ox-rx;bounds[u+1]=oy-ry;bounds[u+2]=oz-rz;
+  bounds[u+3]=ox+rx;bounds[u+4]=oy+ry;bounds[u+5]=oz+rz;
   const X=origin[0]-x,Y=origin[1]-y,Z=origin[2]-z;
-  items.push({mesh,cls,id,m:[a/l,b/l,c/l,d/n,e/n,f/n,g/o,h/o,j/o],
-   x:(a*X+b*Y+c*Z)/l,y:(d*X+e*Y+f*Z)/n,z:(g*X+h*Y+j*Z)/o})
+  const item=items[count]??(items[count]={mesh:null,cls:0,id:0,m:new Float64Array(9),x:0,y:0,z:0});
+  const M=item.m;
+  M[0]=a/l;M[1]=b/l;M[2]=c/l;M[3]=d/n;M[4]=e/n;M[5]=f/n;M[6]=g/o;M[7]=h/o;M[8]=j/o;
+  item.mesh=mesh;item.cls=cls;item.id=id;
+  item.x=(a*X+b*Y+c*Z)/l;item.y=(d*X+e*Y+f*Z)/n;item.z=(g*X+h*Y+j*Z)/o;
+  count++
  }
  function actor(slots,m,cls,id,site){
   for(let i=0;i<slots.length;i++)if(slots[i])add(slots[i],m,i*16,cls,id,site)
@@ -197,12 +212,21 @@ function instances(origin){
   // Rebase the already-built hierarchy after the roof sweep. All object
   // bounds stay in world coordinates. Update only local ray origins.
   const a=next[0]-origin[0],b=next[1]-origin[1],c=next[2]-origin[2];
-  for(const o of items){
-    const m=o.m;o.x+=a*m[0]+b*m[1]+c*m[2];o.y+=a*m[3]+b*m[4]+c*m[5];o.z+=a*m[6]+b*m[7]+c*m[8]
+  for(let i=0;i<count;i++){
+    const o=items[i],m=o.m;o.x+=a*m[0]+b*m[1]+c*m[2];o.y+=a*m[3]+b*m[4]+c*m[5];o.z+=a*m[6]+b*m[7]+c*m[8]
   }
-  origin=next
+  origin=next;fast?.setOrigin(next)
  },compile(){
-  const {nodes:s,index,end}=bvh(new Float32Array(bounds),3),[x,y,z]=origin;
+  if(!tree){
+    // Only ray origins change between the roof and proximity sweeps.
+    // Keep the exact world bounds and their traversal order for both.
+    tree=bvh(bounds,3,count,pool);
+    for(let i=count;i<pool.last;i++)items[i].mesh=null;
+    pool.last=count;
+    fast=kernel?.prepare(tree,items,count,origin,district)
+  }
+  if(fast)return fast.cast;
+  const {nodes:s,index,end}=tree,[x,y,z]=origin;
   return (hit,dx,dy,dz)=>{
    const U=inv(dx),V=inv(dy),W=inv(dz);
    for(let i=0;i<end;){
@@ -222,7 +246,7 @@ function blocks(scene,shapes,b,site,lot){
   m[8]=2*(x*z+y*w);m[9]=2*(y*z-x*w);m[10]=1-2*(x*x+y*y);
   m[12]=b[k];m[13]=b[k+1];m[14]=b[k+2];
   const loose=b[k+9]>.5;
-  scene.add(shapes[k/12],m,0,loose?5:4,loose?1+lot*2048+k/12:lot+1,site)
+  scene.add(stonePose34(shape,shapes[k/12],k/12,b[k+3],loose),m,0,loose?5:4,loose?1+lot*2048+k/12:lot+1,site)
  }
 }
 // Local, immutable leaf BVHs serve both truck scanners. Only the rigid
@@ -257,12 +281,16 @@ function props(scene,q,fixtures){
 }
 // Intersect an exact triangular heightfield by stepping from grid edge to
 // grid edge. The two possible diagonals alternate every 14 cm cell.
-function groundCast(field,[x,y,z]){
+function groundCast(field,[x,y,z],range=null){
  let lo=Infinity,hi=-Infinity;
+ if(range?.ready){lo=range.lo;hi=range.hi}
+ else {
  for(let i=0;i<field.length;i++){
   const a=i%201,b=(i/201)|0,edge=Math.min(a,b,200-a,200-b);
   if(edge<6){const q=edge/6;field[i]=-.02+(field[i]+.02)*(3-2*q)*q*q}
   lo=Math.min(lo,field[i]);hi=Math.max(hi,field[i])
+ }
+ if(range){range.lo=lo;range.hi=hi;range.ready=true}
  }
  function cast(hit,dx,dy,dz){
   const X=inv(dx),Y=inv(dy),Z=inv(dz);
@@ -294,7 +322,7 @@ function groundCast(field,[x,y,z]){
  }
  return cast
 }
-const reflect=[0,.39,.26,.44,.53,.41,.67,.6,.48,.57,.61,.33,.28,.31];
+const reflect=[0,.39,.26,.44,.53,.41,.67,.6,.48,.57,.61,.33,.28,.31,.395];
 function fire(q,cast,ground,calibration,aux=null){
  const rays=aux??beamTables[calibration.profile],sigma=calibration.radialSigma_m,limit=aux?proximity19.maxRange_m:MAX;
  const p=new Float32Array(rays.length/3*8),m=q.unit==='A'?q.truck:q.truck2,[x,y,z]=q.origin;
@@ -312,7 +340,7 @@ function fire(q,cast,ground,calibration,aux=null){
  }
  return p.slice(0,n)
 }
-export async function makeRaycaster16({read}={}){
+export async function makeRaycaster16({read,native=true}={}){
  const rig=async(name)=>{
   const crane=name==='rig6';
   if(!read)return crane?loadRig():loadRig7(name);
@@ -320,22 +348,26 @@ export async function makeRaycaster16({read}={}){
   const raw=await new Response(s).arrayBuffer();
   return crane?decodeRig(raw):decodeRig7(raw,name)
  };
- const [exc,doz,crane,physics]=await Promise.all([rig('excavator'),rig('dozer'),rig('rig6'),(async()=>{
-  const b=read?await read('physics.wasm'):await (await fetch(new URL('./physics.wasm',import.meta.url))).arrayBuffer();
+ const [kernel,exc,doz,crane,physics,bank34]=await Promise.all([native?range35(read,MIN):null,rig('excavator'),rig('dozer'),rig('rig6'),(async()=>{
+  const b=read?await read('physics.wasm'):await (await fetch(new URL('./physics.wasm?v=impact1',import.meta.url))).arrayBuffer();
   return createPhysics(b,{rigOnly:true})
+ })(),(async()=>{
+  const b=read?await read('chips34.bin'):await (await fetch(new URL('./chips34.bin',import.meta.url))).arrayBuffer();
+  return chipBank34(shape,b)
  })()]);
  const grader=createGraderRig(),trucks=indexed(buildTruck(),true),vehicle=[exc,doz,crane,grader].map((r,j)=>indexed(dress22(r,['excavator','dozer','crane','grader'][j]),true));
  const v=[],i=[];receiver(v,i,0);
  const station=indexed({vertices:v,indices:i},true,14)[13];
- let mapKey,base,facades,fixtures,rocks=[];
- return q=>{
+ let mapKey,base,facades,fixtures,parcels,rocks=[];
+ const pool35={items:[],last:0,bounds:new Float32Array(4096*6)};
+ const scan=(q,sight=null)=>{
   const start=performance.now(),plan=q.plan,key=plan.seed+'/'+plan.district;
   if(key!==mapKey){
    const mesh=buildYard({...plan,fleet:1,city:true});
    base=indexed(partitionYard(mesh,true))[0];facades=mesh.parcels.map(p=>indexed(p)[0]);
-   fixtures=fixtureMeshes(mesh.fixtures);rocks=[];mapKey=key
+   parcels=mesh.parcels;fixtures=fixtureMeshes(mesh.fixtures);rocks=[];mapKey=key
   }
-  const scene=instances(q.origin);
+  const scene=instances(sight?.eye||q.origin,pool35,kernel,key);
   scene.add(base,world,0,1,0);scene.add(station,world,0,11,0);
   scene.actor(trucks,q.truck,9,1);scene.actor(trucks,q.truck2,9,2);
   // The emitting head is inside its own minimum range. A truck on the
@@ -348,26 +380,45 @@ export async function makeRaycaster16({read}={}){
   props(scene,q,fixtures);
   for(let j=0;j<q.bodies.length;j++){
    const b=q.bodies[j],lot=plan.lots[j];
+   addChips34(scene,bank34,q.flakes34?.[j],j,lot.site);
    if(!b){scene.add(facades[j-3],world,0,4,j+1);continue}
    const id=[lot.width,lot.story,lot.depth,lot.material,lot.floors,lot.bays,lot.mode,lot.seed].join('/');
    if(rocks[j]?.id!==id){
     physics.reset(lot);
     if(physics.bodies.length!==b.length)throw Error('LiDAR fracture topology mismatch in lot '+j);
-    rocks[j]={id,bodies:stones(physics.mesh)}
+    const trim=lot.street?bindStreet(physics,lot,parcels[j-3]).stream:cutFinishes(physics,lot);
+    rocks[j]={id,bodies:stoneBank34(shape,physics.mesh,trim,lot.street)}
    }
    blocks(scene,rocks[j].bodies,b,lot.site,j)
   }
+  // Independent metric rays, in the same world frame as the truck.
+  // Useful for a co-located optical/range comparison at known pixel centers.
+  if(sight){
+    const {eye,directions:d}=sight;
+    if(eye?.length!==3||!eye.every(Number.isFinite)||!d||d.length%3)throw TypeError('Invalid ray bundle');
+    const geo=scene.compile(),ground=groundCast(q.surface.slice(),eye);
+    const out=new Float32Array(d.length),hit={cls:0,id:0,mu:0,r:MAX};
+    for(let i=0;i<d.length;i+=3){
+      const r=Math.hypot(d[i],d[i+1],d[i+2]);if(!Number.isFinite(r)||r<=0)continue;
+      const a=d[i]/r,b=d[i+1]/r,c=d[i+2]/r;
+      hit.r=MAX;hit.cls=hit.id=0;ground(hit,a,b,c);geo(hit,a,b,c);
+      if(hit.cls){out[i]=hit.r;out[i+1]=hit.cls;out[i+2]=hit.id}
+    }
+    return out
+  }
   const calibration=scannerCalibration17(q.unit,q.profile);
-  const surface=q.surface.slice();
-  const points=fire(q,scene.compile(),groundCast(q.surface,q.origin),calibration);
+  const groundState={};
+  const points=fire(q,scene.compile(),groundCast(q.surface,q.origin,groundState),calibration);
   const m=q.unit==='A'?q.truck:q.truck2,[a,b,h]=(q.rear19?proximity19:frontProximity19).mount_m;
   const auxOrigin=[0,1,2].map(k=>m[12+k]+a*m[k]+b*m[k+4]+h*m[k+8]);
   scene.shift(auxOrigin);
-  const aux=fire({...q,origin:auxOrigin},scene.compile(),groundCast(surface,auxOrigin),calibration,
+  const aux=fire({...q,origin:auxOrigin},scene.compile(),groundCast(q.surface,auxOrigin,groundState),calibration,
     q.rear19?(q.inspect21?close21:rearBeams19):frontBeams19);
   const proximity=q.rear19?{rearPoints19:aux,rearOrigin19:auxOrigin}:{frontPoints19:aux,frontOrigin19:auxOrigin};
   const {tick,unit,vehicleId,worldFromSensor,obstacles,origin,yaw,pitch,roll}=q;
   return {tick,time_s:tick/240,unit,vehicleId,worldFromSensor,obstacles,origin,yaw,pitch,roll,extinction:q.extinction,points,...proximity,
     count:points.length/8,stride:8,calibration,computeMs:performance.now()-start}
- }
+ };
+ scan.rangeStats=kernel?.stats;
+ return scan
 }

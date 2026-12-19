@@ -1,8 +1,12 @@
 # Play Earthworks
 
-For live play, use a desktop keyboard and pointer with a current WebGPU-capable browser such as Chrome. **Watch trailer** and **Sensor explorer** work without WebGPU.
+For live play, use a desktop keyboard and pointer with a current WebGPU-capable browser such as Chrome. **Impact film · 30s**, **Watch trailer** and **Sensor explorer** work without WebGPU.
 
 Under **Playground**, choose **Guided tour** and **Start tour**. Watch a wall fail, then follow a bucketful of soil across a second site. Choose **Take control** or **Play this site**, then press **Space** to resume.
+
+Choose **Mixed**, **Brick** or **Concrete** before you start the tour. You can change that choice after the last scene, then select **Replay tour**. Press **I** during the tour for impact energy, incidence angle and the number of cluster splits. Switch to **Earthmoving** for readings from the bucket and blade. **X** toggles slow motion. **I** returns to tool control after handoff.
+
+The [impact film](https://sushilgr.github.io/earthworks/update.html) uses matching crane inputs in the original and updated alpha. Choose [Compare](https://sushilgr.github.io/earthworks/update.html#compare) to go straight to the split screen or [Rigging](https://sushilgr.github.io/earthworks/update.html#rigging) to inspect the linkage. Choosing a chapter updates the address so you can share it. **Try the brick wall** starts the same scenario in the live tour.
 
 ## Playground
 
@@ -32,5 +36,7 @@ Choose **Crew contract** for a guided delivery and blade pass. For live dispatch
 ## Troubleshooting
 
 - **No GPU adapter** — Check graphics acceleration and restart the browser.
-- **Low frame rate** — In **Light & sensors**, set **Render budget** to **Light** and apply.
+- **Low frame rate** — In **Light & sensors**, set **Render budget** to **Light** and apply. Use the [performance tests](UPDATE.md#measure-playback) in the foreground and check the longest interval.
+- **A page stops loading after an update** — Refresh the tab with a fresh copy of the site. Keep browser site data if you have saved shifts.
+- **Video does not start** — Press the native play button. On a basic local server the first chapter jump may load the entire movie. **Save MP4** opens the same silent clip offline.
 - **Crew waiting** — Check the job card for blocked access or an unreachable pile. An empty mask can also mean missed rubble.

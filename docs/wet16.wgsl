@@ -81,7 +81,8 @@ fn pooled(c:vec3f,p:vec3f,v:vec3f,cover:f32,rough:f32,visibility:f32)->vec3f{
 // Both material pipelines use this shared irradiance approximation.
 // Coverage moves with the front, anchored in world units at cloud height.
 fn cloud18(p:vec3f)->f32{
- let q=(p.xy-p.z*f.light.xy/max(.3,f.light.z))*.021-f.wind.xy*f.eye.w*.004;
+ let drift=f.wind.xy*.004+vec2f(.00182,-.0011);
+ let q=(p.xy-p.z*f.light.xy/max(.3,f.light.z))*.021-drift*f.eye.w;
  if(f.wind.w>2.5){
    // Project a broken moving cloud layer along the actual solar vector.
    let x=vec2f(.82*q.x-.573*q.y,.573*q.x+.82*q.y);
@@ -90,7 +91,8 @@ fn cloud18(p:vec3f)->f32{
    let pen=noise(vec2f(q.x+.51*q.y,q.y-.51*q.x)*15.9+.76*roll);
    let feather=noise(x*33.45+.92*pen);
    let gap=.38*sweep+.33*roll+.21*pen+.08*feather;
-   return mix(.105,1.54,smoothstep(.385,.625,gap));
+   let penumbra=smoothstep(.368,.634,gap);
+   return mix(.164,1.34,penumbra)*(.95+.09*feather);
  }
  let density=noise(q+vec2f(.32,.65))+.24*noise(q*2.75+.65);
  return 1.-.52*smoothstep(.51,.93,density)*smoothstep(.02,.7,f.wx.z);
@@ -104,8 +106,8 @@ fn daylight18(p:vec3f,n:vec3f,visibility:f32)->vec3f{
  let warm=smoothstep(.23,.75,f.light.z);
  let intensity=mix(vec3f(1.95,1.04,.555),vec3f(1.84,1.48,1.158),warm);
  if(f.wind.w>2.5){
-   let a=fill*mix(vec3f(.605,.708,.865),vec3f(.95,.97,1.),cloud*cloud);
-   return sqrt(max(vec3f(.01),a+key*vec3f(2.21,1.633,1.042)));
+   let a=fill*mix(vec3f(.738,.775,.852),vec3f(.95,.97,1.),cloud*cloud);
+   return sqrt(max(vec3f(.01),a+key*vec3f(1.95,1.61,1.193)));
  }
  return sqrt(max(vec3f(.01),fill+key*intensity));
 }

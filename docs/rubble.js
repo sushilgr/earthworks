@@ -6,7 +6,11 @@ const init=()=>({bucketKg:0,heldCount:0,pickedKg:0,liftedKg:0,dumpedKg:0,dozedKg
 const dot=(x,y,z,v)=>x*v[0]+y*v[1]+z*v[2];
 function toolFrame(e){
   const {tip:o,forward:f,up:b}=e;
-  const a=e.q[0]+e.q[1]+e.q[2],c=Math.cos(a),s=Math.sin(a);
+  // Publish the hinge direction at the same precision as the contact
+  // channel, then rebuild an orthonormal pair in doubles. libm differences
+  // across engines must not accumulate in the retained bucket impulses.
+  const a=e.q[0]+e.q[1]+e.q[2],co=Math.fround(Math.cos(a)),si=Math.fround(Math.sin(a));
+  const inv=1/Math.sqrt(co*co+si*si),c=co*inv,s=si*inv;
   const u=[c*f[0]+s*b[0],c*f[1]+s*b[1],c*f[2]+s*b[2]];
   const n=[s*f[0]-c*b[0],s*f[1]-c*b[1],s*f[2]-c*b[2]];
   const v=[b[1]*f[2]-b[2]*f[1],b[2]*f[0]-b[0]*f[2],b[0]*f[1]-b[1]*f[0]];

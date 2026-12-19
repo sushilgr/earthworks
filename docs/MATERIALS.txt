@@ -1,7 +1,7 @@
 Earthworks · Surface scan credits
 
 Poly Haven, CC0-1.0 • https://polyhaven.com/license
-All four surfaces are bundled locally.
+All scan maps are bundled locally.
 
 Brick Wall 02  —  Dimitrios Savva
 https://polyhaven.com/a/brick_wall_02
@@ -26,8 +26,11 @@ https://polyhaven.com/a/brown_mud_03
 Dirty Concrete — Rob Tuytel
 https://polyhaven.com/a/dirty_concrete
 
-Rusty Painted Metal — Amal Kumar
-https://polyhaven.com/a/rusty_painted_metal
+Rust Coarse 01 — Dimitrios Savva and Rico Cilliers
+https://polyhaven.com/a/rust_coarse_01
+
+Rocks Ground 08 — Rob Tuytel
+https://polyhaven.com/a/rocks_ground_08
 
 Packed 1k color, ambient occlusion, normal and roughness maps.
 

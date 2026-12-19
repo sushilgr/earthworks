@@ -7,8 +7,8 @@ export const sensorSchema = {
  rgb:'Scene RGB8. Opaque lit scene and sky before sprites, display grading, bloom or UI.',
  depth:'Float32 optical-axis metres. Zero means no surface.',
  seg:'Uint32. class = value >>> 24, instance = value & 0xffffff.',
- classes:{0:'sky',1:'environment',2:'terrain',3:'street furniture',4:'building',5:'loose masonry',6:'excavator',7:'bulldozer',8:'crane',9:'dump truck',10:'grader',11:'receiver',12:'stockpile',13:'soil clods'},
- instances:'Truck 1 and 2. Buildings use lot+1. Loose masonry uses 1+2048*lot+body ID. Street work orders use 40001 through 40036 and meta.field23.shards. Zero denotes a semantic-only region.',
+ classes:{0:'sky',1:'environment',2:'terrain',3:'street furniture',4:'building',5:'loose masonry',6:'excavator',7:'bulldozer',8:'crane',9:'dump truck',10:'grader',11:'receiver',12:'stockpile',13:'soil clods',14:'fracture chips'},
+ instances:'Truck 1 and 2. Buildings use lot+1. Loose masonry uses 1+2048*lot+body ID. Street work orders use 40001 through 40036 and meta.field23.shards. Fracture chips use 16 × emission + lot. Emission counts from one per rebuilt lot and wraps after one million. These are optical samples with no second mass. Zero denotes a semantic-only region.',
  lidar:'Ideal co-located flash LiDAR derived from optical Z. Uniform azimuth and vertical image-plane angle lattice, quantized to the nearest pixel centre. Hits only, ordered top-down then left-right. Each row is world X,Y,Z, radial range in metres, pixel u,v. Returns assume the same line of sight as the camera and omit noise, motion distortion and intensity.',
  framing:'4-byte little-endian UTF-8 header length (including spaces), JSON header, then little-endian arrays. Offsets are relative to the first byte after the header.'
 };
@@ -91,7 +91,7 @@ export function createSensors(dev){
    if(typeof Worker==='undefined'||worker===false)return null;
    if(worker)return worker;
    try{
-    worker=new Worker(new URL('./decode15.js',import.meta.url),{type:'module'});
+    worker=new Worker(new URL('./decode15.js?v=impact1',import.meta.url),{type:'module'});
     worker.onmessage=({data})=>{
       if(data.raw&&recycled.length<capacity)recycled.push(data.raw);
       const req=waiting.get(data.key);if(!req)return;
@@ -144,7 +144,8 @@ export function createSensors(dev){
   // Use the viewport aspect, including non-square pixel intrinsics on rounding.
   const h=clamp(Math.round(width*m[43]/m[39]),32,480),size=width*h*16;
   const info={tick,time_s:tick/clockHz,width,height:h,epoch,sequence:stats.requested-1,
-    calibration:sensorCalibration(m,width,h),meta:config.metadata?structuredClone(config.metadata(yard)??{}):{}};
+    calibration:sensorCalibration(m,width,h),meta:{}};
+  const metadata=config.metadata;
   if(!slot.buffer||slot.buffer.size!==size){
     slot.buffer?.destroy();
     slot.buffer=dev.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ,label:'Sensor • readback'});
@@ -161,10 +162,13 @@ export function createSensors(dev){
   return ()=>{
    // Capture order survives out-of-order map completions. Let the worker and
    // disk drain independently of the three GPU buffers, bounded to 20 frames.
+   // The copy is now on the GPU. Build the two independent roof packets
+   // while it executes, synchronously here before any physics job resumes.
    const prior=delivery;
    const job=(async()=>{
     let packet,released=false;
     try{
+     if(metadata)info.meta=structuredClone(metadata(yard)??{});
      await slot.buffer.mapAsync(GPUMapMode.READ);
      const work=decode(slot,info); // raw bytes copied and unmapped synchronously
      released=true;slot.busy=false;
@@ -195,6 +199,13 @@ export function createSensors(dev){
    Object.assign(stats,initial(),{active:true,hz});return stats;
   },
   stop(){stats.active=false;return stats},
+  async endWarmup35(){
+   // No live observer, worker history, delivery count or recording survives
+   // the loading scene. Keep the initialized GPU/decoder slots for play.
+   stats.active=false;await Promise.all([...jobs]);
+   if(stats.errors)throw Error(stats.lastError||'Sensor initialization failed');
+   ++run;config={};prev=next=-1;latest=null;epoch=0;Object.assign(stats,initial())
+  },
   async drain(){await Promise.all([...jobs]);return stats}
  };
 }

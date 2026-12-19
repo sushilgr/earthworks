@@ -53,6 +53,30 @@ fn contact27(p:vec2f,z:f32)->f32{
  return 1.-min(.235,(.088*far+.083*local)*fade);
 }
 
+// A thin-lens approximation only for directed shots. Unit-radius samples
+// are fixed in the image plane. Reject foreground coverage when blurring
+// a distant pixel and avoid bleeding a bright horizon across a dark lip.
+fn iris34(p:vec2f,center:vec4f,focus:f32)->vec3f{
+ let z=max(.2,center.a);
+ let screen=vec2f(textureDimensions(source));
+ let coc=min(.0052,.024*abs(z-focus)/(max(focus-.048,.15)*z));
+ let radius=coc*screen.y;
+ if(radius<.66){return center.rgb;}
+ let ring=array<vec2f,12>(vec2f(.24,.25),vec2f(-.32,.22),vec2f(-.23,-.36),vec2f(.36,-.24),
+    vec2f(.904,.16),vec2f(.512,.73),vec2f(-.18,.89),vec2f(-.764,.524),
+    vec2f(-.894,-.18),vec2f(-.524,-.74),vec2f(.174,-.92),vec2f(.753,-.52));
+ let scale=vec2f(radius)/screen;
+ var sum=center.rgb*center.rgb*.93;
+ var weight=.93;
+ for(var k=0;k<12;k++){
+   let sample34=textureSampleLevel(source,bilinear,p+ring[k]*scale,0.);
+   let near=select(1.,.0,sample34.a<focus&&z>focus);
+   let keep=select(1.-smoothstep(.13,.56,sample34.a-z),smoothstep(-.64,-.085,sample34.a-z),z>focus);
+   let w=near*keep*(1.+.46*clamp(max(sample34.r,sample34.g)-.66,0.,.89));
+   sum+=sample34.rgb*sample34.rgb*w;weight+=w;
+ }
+ return mix(center.rgb,sqrt(sum/weight),smoothstep(.64,1.69,radius));
+}
 @fragment fn finish18(in:Quad18)->@location(0) vec4f{
  let p=in.uv;let sample27=textureSampleLevel(source,bilinear,p,0.);var c=max(vec3f(0.),sample27.rgb);
  if(optics.z>.5){
@@ -72,6 +96,7 @@ fn contact27(p:vec2f,z:f32)->f32{
  }
  if(optics.w<.5){return vec4f(c,1.);}
  let b=textureSampleLevel(glow,bilinear,p,0.).rgb;
+ if(optics.z<-.25){c=iris34(p,sample27,-optics.z);}
  c*=contact27(p,sample27.a);
  let delta=p-.5;
  let scene=(c*c+optics.x*vec3f(1.,.946,.878)*b)*(1.-.25*dot(delta,delta)-.44*dot(delta,delta)*dot(delta,delta))*optics.y;

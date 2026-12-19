@@ -1,7 +1,7 @@
 // Earthworks start menu. The page works without this file: every entry is a plain link.
 // This adds the moving backdrop, the scene change when an experience is pointed at or focused,
 // left and right arrows between the two main entries, and the saved-shift link.
-import {browserSaves,browserSlot} from './storage28.js';
+import {browserSaves,browserSlot} from './storage28.js?v=impact1';
 const root=document.querySelector('.start28');
 if(root)start(root);
 

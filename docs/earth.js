@@ -12,7 +12,7 @@ const cells=201*201;
 export async function createEarth(device,options={}){
   let bytes=options.bytes;
   if(!bytes){
-    const res=await fetch(new URL('./earth.wasm',import.meta.url));
+    const res=await fetch(new URL('./earth.wasm?v=impact1',import.meta.url));
     if(!res.ok)throw Error('Earth solver unavailable ('+res.status+')');
     bytes=await res.arrayBuffer();
   }
@@ -41,6 +41,11 @@ export async function createEarth(device,options={}){
   }
   const {state,data}=makeState(),dozerState=makeState();
   let generation=0,flight=null,closed=false,shared=false,active='excavator';
+  // Only the display path requests a bounded wait. With no wall-clock
+  // budget, tools and offline recordings wait for their own submissions.
+  let late=null;
+  let limit=Number(options.readbackBudgetMs)||0;
+  const timing34={timeouts:0,skipped:0,completedLate:0,errors:0};
   const edits=[],history=new WeakMap();
   function finite(x,def=0){return Number.isFinite(x)?x:def}
   const pose=(v={})=>[Math.min(11.6,Math.max(-11.6,finite(v.x))),Math.min(11.6,Math.max(-11.6,finite(v.y))),finite(v.yaw)];
@@ -53,7 +58,7 @@ export async function createEarth(device,options={}){
     get shared(){return shared},
     get excavator(){return shared?state:undefined},
     get dozer(){return shared?dozerState.state:undefined},
-    editKg:0,budget21:{snapshots:0,quiet:0,fieldBytes:0},
+    editKg:0,timing34,budget21:{snapshots:0,quiet:0,fieldBytes:0},
     select(machine){
       if(!shared||!['excavator','dozer'].includes(machine))throw Error('Expected a shared earth machine');
       active=machine;return this.state;
@@ -75,7 +80,11 @@ export async function createEarth(device,options={}){
         wasm.addBox(b.x,b.y,b.hx,b.hy,finite(b.yaw),b.destructible?1:0);
     },
     loads(excavatorN=0,dozerN=0,rubbleKg=0){
-      wasm.loads(Math.min(45000,Math.max(0,finite(excavatorN))),Math.min(100000,Math.max(0,finite(dozerN))),Math.max(0,finite(rubbleKg)));
+      // Report sub-millinewton feedback to the next 240 Hz batch.
+      // Keep the load cell and the truck's mass ledger separate.
+      const f=Math.round(1e5*Math.min(45000,Math.max(0,finite(excavatorN))))/1e5;
+      const b=Math.round(1e5*Math.min(100000,Math.max(0,finite(dozerN))))/1e5;
+      wasm.loads(f,b,Math.max(0,finite(rubbleKg)));
     },
     surface(x,y){
       if(!Number.isFinite(x+y)||Math.max(Math.abs(x),Math.abs(y))>14)return 0;
@@ -110,6 +119,12 @@ export async function createEarth(device,options={}){
     },
     side:201,cell:.14,heights:new Float32Array(cells),marks:new Float32Array(cells),particles:new Float32Array(0),
     get busy(){return flight!==null},
+    get readbackBudgetMs(){return limit},
+    set readbackBudgetMs(ms){limit=Number.isFinite(ms)&&ms>0?ms:0},
+    async drain34(){
+      if(flight)await flight;
+      if(late)await late;
+    },
     reset(machine='excavator'){
       if(closed)throw Error('Earth solver closed');
       if(machine!=='dozer'&&machine!=='excavator')throw Error('Invalid earth machine');
@@ -134,7 +149,7 @@ export async function createEarth(device,options={}){
     },
     async destroy(){
       closed=true;++generation;
-      if(flight)await flight;
+      await p.drain34();
       backend?.destroy?.();backend=null;
     }
   };
@@ -191,6 +206,26 @@ export async function createEarth(device,options={}){
     }
     return p.state;
   }
+  // A pending GPU job owns its output slot until unmap. On a missed
+  // deadline the C++ operator runs on the original integer grid. Do not
+  // submit a second job into this slot and never commit the late grid.
+  async function readGrid34(input){
+    if(late){timing34.skipped++;return null}
+    const job=backend.step(input,readback);
+    if(limit<=0)return job;
+    let timer;
+    try{
+      const winner=await Promise.race([job,new Promise(resolve=>{
+        timer=setTimeout(()=>resolve(null),limit)
+      })]);
+      if(winner===null){
+        timing34.timeouts++;
+        late=job.then(()=>{timing34.completedLate++},()=>{timing34.errors++})
+          .then(()=>{late=null});
+      }
+      return winner;
+    }finally{clearTimeout(timer)}
+  }
   async function run(version,remaining,c){
     const pilot=cmd=>cmd.auto?1:cmd.holdCycle?2:0;
     const nested=c.excavator!==undefined||c.dozer!==undefined;
@@ -210,14 +245,16 @@ export async function createEarth(device,options={}){
         const src=wasm.inputGrid();
         if(inputView?.buffer!==wasm.memory.buffer||inputView.byteOffset!==src)
           inputView=new Int32Array(wasm.memory.buffer,src,cells);
-        const output=await backend.step(inputView,readback);
+        const output=await readGrid34(inputView);
         if(version!==generation)return p.state;
-        if(!(output instanceof Int32Array)||output.length!==cells)throw Error('Invalid WebGPU soil response');
-        const dst=wasm.outputGrid();
-        if(outputView?.buffer!==wasm.memory.buffer||outputView.byteOffset!==dst)
-          outputView=new Int32Array(wasm.memory.buffer,dst,cells);
-        outputView.set(output);
-        ok=true;
+        if(output!==null){
+          if(!(output instanceof Int32Array)||output.length!==cells)throw Error('Invalid WebGPU soil response');
+          const dst=wasm.outputGrid();
+          if(outputView?.buffer!==wasm.memory.buffer||outputView.byteOffset!==dst)
+            outputView=new Int32Array(wasm.memory.buffer,dst,cells);
+          outputView.set(output);
+          ok=true;
+        }
       }catch(e){
         if(version!==generation)return p.state;
         state.gpuError=String(e?.message||e);

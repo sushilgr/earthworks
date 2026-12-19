@@ -2,34 +2,40 @@
 
 **A physics-driven world where people can play, machines can learn, and both can reshape the environment.**
 
-[![Watch the 60-second Earthworks trailer. A demolition crew works on a waterfront city block.](docs/cover.jpg)](https://sushilgr.github.io/earthworks/trailer.html)
+[![A steel wrecking ball breaks through the brickwork of a waterfront building. Watch the 30-second impact film.](docs/update.jpg)](https://sushilgr.github.io/earthworks/update.html)
 
-**[Play Earthworks](https://sushilgr.github.io/earthworks/) · [Watch the 60-second trailer](https://sushilgr.github.io/earthworks/trailer.html) · [Explore the sensors](https://sushilgr.github.io/earthworks/sensor28.html)**
+**[Play Earthworks](https://sushilgr.github.io/earthworks/) · [Watch the impact update · 30s](https://sushilgr.github.io/earthworks/update.html) · [Original trailer · 60s](https://sushilgr.github.io/earthworks/trailer.html) · [Explore the sensors](https://sushilgr.github.io/earthworks/sensor28.html)**
 
-What happens after the wall comes down? Earthworks lets you make a mess, then put an autonomous crew to work clearing it. A bucket leaves a cut in the ground, the bulldozer can move that same soil and a fallen wall can change a truck’s route.
+What happens after the wall comes down? An excavator can load the fallen masonry into a truck. A dozer can push loose material off the road. The crew has to survey the site again because its own work changes the next route.
 
-## Two ways in
+## Two ways to play
 
 | Experience | Try this first |
 | --- | --- |
-| [Playground](https://sushilgr.github.io/earthworks/?play=1) | Press **C** to design a block. Select the crane with **3**, hold **F** to draw back the wrecking ball and release to strike. |
+| [Playground](https://sushilgr.github.io/earthworks/?play=1) | Press **C** to design a block. Select the crane with **3**, hold **F** to draw back the ball and release to strike. |
 | [Physical AI Lab](https://sushilgr.github.io/earthworks/?lab=1) | Turn on **Show mask** and compare what the crew detects with what you can see. Enable **Auto dispatch** and press **T** to begin. |
 
-For a first visit, the [guided tour](https://sushilgr.github.io/earthworks/?tour=1) moves from a demolition site to a grading yard. Take control at any point. The [crew contract](https://sushilgr.github.io/earthworks/?showcase=1) follows a strike through loading, haulage and clearance.
+The [guided tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) moves from demolition to earthmoving. Press **I** to inspect the impact, **X** for slow motion or **T** to take control. The [crew contract](https://sushilgr.github.io/earthworks/?showcase=1) follows a strike through loading, haulage and clearance.
 
-**Live simulation** requires a desktop keyboard, a pointer and a browser with hardware-accelerated WebGPU. Desktop Chrome is the tested configuration. The first site load downloads about 110 MB of texture data. Performance depends on the GPU, scene and sensor workload.
+**Live simulation** needs a keyboard, a pointer and a desktop browser with hardware-accelerated WebGPU. Desktop Chrome is the tested configuration. A first visit to the simulation downloads about 121 MB of surface textures. The 60 FPS target depends on the device, scene and sensor workload.
 
-**On a phone or without WebGPU**, start with the silent, captioned [trailer](https://sushilgr.github.io/earthworks/trailer.html) or inspect the [recorded sensor replay](https://sushilgr.github.io/earthworks/sensor28.html). Both work independently of the live 3D renderer.
+**On a phone or without WebGPU**, both silent films and the [recorded sensor explorer](https://sushilgr.github.io/earthworks/sensor28.html) run independently of the simulation.
 
-## Inside the simulation
+## The impact update
 
-Houdini, KineFX and OpenUSD support procedural asset creation and rig review. The original Unreal Engine prototype uses custom C++ physics. This web edition runs the compiled solvers in WebAssembly and uses JavaScript and WebGPU for interaction, rendering and soil updates. The trailer combines Unreal cinematic shots, browser gameplay and simulated observations.
+The [new film](https://sushilgr.github.io/earthworks/update.html) puts two versions of the same strike side by side. Watch the crack above the ball, then follow the support under the next floor. Small chips separate from the face, larger sections hang together and a second break can happen on landing. Switch the live tour from **Brick** to **Concrete** to try the same crane inputs on a stronger wall.
 
-In the Lab, synchronized RGB, depth, segmentation and two virtual roof LiDARs let you compare perception with known scene labels. The dispatch system combines learned perception, geometry, planning rules and simulator state. These experiments support policy development and repeatable tests. Performance on real construction equipment remains unverified.
+The update also brings a working excavator linkage and flexible hoses, worn surfaces, reflections and dust that responds to moving debris. A shared WebAssembly memory reduces duplication across buildings. [See the changes, timing results and benchmarks](guides/UPDATE.md).
+
+## How it works
+
+Houdini and KineFX define the excavator parts and joint hierarchy. APEX solves the four-bar linkage and hose guides, and OpenUSD carries the motion for review. Custom C++ physics powers the Unreal Engine prototype. This browser edition runs compiled solvers in WebAssembly, with JavaScript managing the site and WebGPU handling rendering and part of the soil simulation.
+
+In the Lab, synchronized RGB, depth, segmentation and two virtual roof LiDARs let you compare perception with simulator labels. Dispatch uses learned perception, geometric tests, planning rules and simulator state. The experiments support repeatable policy tests. Performance on real machinery remains unverified.
 
 ## Run locally
 
-The repository contains the **public browser edition** with its compiled physics modules, assets, fitted models, replay and trailer. The native Unreal project, Houdini authoring scenes and training archives are outside this distribution.
+This repository contains the **public browser edition**, including compiled physics, assets, fitted models, the replay and both films. The Unreal project, Houdini authoring scenes and training archives are outside this distribution.
 
 ```sh
 git clone https://github.com/sushilgr/earthworks.git
@@ -37,13 +43,14 @@ cd earthworks
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Open [the local menu](http://127.0.0.1:8000/start.html). Use HTTP on loopback or HTTPS on a remote host so that modules, workers and WebGPU can load. There is no build step or account requirement.
+Open [the local menu](http://127.0.0.1:8000/start.html). Use HTTP on loopback or HTTPS on a remote host so modules, workers and WebGPU can load. No build step or account is required.
 
-Saved Lab shifts stay in the browser for this site. Downloads go to your device. The app contains no analytics or remote data collection service. The web host receives standard requests for site files.
+Saved shifts stay in this browser for this site. Updated physics uses separate slots, leaving original alpha saves untouched. Downloads go to your device. The app has no analytics or remote data collection service. The web host receives standard requests for site files.
 
 ## Guides
 
+- [What's new, benchmarks and limitations](guides/UPDATE.md)
 - [Controls, assignments and troubleshooting](guides/PLAY.md)
-- [Physics, sensor channels, evaluation and limitations](guides/DESIGN.md)
+- [Physics, sensor channels and evaluation](guides/DESIGN.md)
 - [Hosting and file layout](guides/HOSTING.md)
 - [Asset credits, data sources and runtime notices](guides/CREDITS.md)

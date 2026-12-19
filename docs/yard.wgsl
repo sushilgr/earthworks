@@ -14,6 +14,7 @@ struct Body { position:vec4f, q:vec4f, extra:vec4f }
 @group(1) @binding(4) var repeatSampler:sampler;
 @group(1) @binding(6) var worksite18:texture_2d_array<f32>;
 @group(1) @binding(5) var finishes:texture_2d_array<f32>;
+@group(1) @binding(7) var yardRadiance:texture_cube<f32>;
 struct VOut {
  @builtin(position) pos:vec4f, @location(0) world:vec3f, @location(1) normal:vec3f,
  @location(2) paint:vec3f, @location(3) uv:vec2f, @location(4) local:vec3f,
@@ -92,18 +93,29 @@ fn streetPosition(a:Street,b:Body)->vec3f{
 @vertex fn decorD(a:Street)->@builtin(position) vec4f{
  return f.sunvp*vec4f(streetPosition(a,blocks[u32(a.data.x)>>5u]),1);
 }
+// The outer ring has a matching sign on contiguous core and lip vertices.
+// At rest the front is continuous. Local crushing knocks out a small wedge,
+// then roughens the exposed section when the piece leaves its supports.
 fn brokenSurface(a:Stone,b:Body)->vec3f{
-  let v=a.p;
-  if(b.extra.y<.5||a.tag.x==3.||a.tag.x==7.){return v;}
-  let k=a.tag.y*1.79;
-  let s=.5+.5*sin(dot(v,vec3f(29.,19.,37.))+k);
-  let t=.5+.5*sin(dot(v,vec3f(43.,31.,-17.))-k*.7);
-  let w=1.-(.005+.029*s+.11*t*t*s)*min(1.,.32/max(.001,length(v)));
-  return vec3f(v.x*w+.061*v.y*sin(k),v.y*(1.-.077*t*s),v.z*w+.07*v.y*cos(k));
+ let p=a.p;
+ let loose=b.extra.y>.5;
+ let rim=a.tag.z<0.;
+ if((!loose&&(!rim||b.position.w<.008))||a.tag.x==3.||a.tag.x==7.){return p;}
+ let seed=a.tag.y*1.79;
+ let phase=dot(p,vec3f(29.,19.,37.))+seed;
+ let chip=.5+.5*sin(phase);
+ let flank=.5+.5*sin(dot(p,vec3f(43.,31.,-17.))-seed*.7);
+ let gouge=smoothstep(.035,.95,b.position.w);
+ let m=select(.0,.93,loose);
+ let short=clamp(length(p.xz)*3.3,.33,1.);
+ let relief=gouge*short*(.004+.022*chip*chip+.024*flank*flank*chip)*select(0.,1.,rim);
+ let w=1.-m*(.004+.030*flank+.091*flank*flank*chip)*min(1.,.276/max(.001,length(p)));
+ let edge=1.-relief*min(4.,.31/max(.001,length(p.xz)));
+ return vec3f(p.x*w*edge+m*.042*p.y*sin(seed),p.y*(1.-.052*m*flank*chip)+relief,p.z*w*edge+m*.037*p.y*cos(seed));
 }
 @vertex fn stone(a:Stone)->VOut{
  let b=blocks[u32(a.tag.y)];let p=(f.anchor*vec4f(rotate(b.q,brokenSurface(a,b))+b.position.xyz,1)).xyz;
- return VOut(f.vp*vec4f(p,1),p,(f.anchor*vec4f(rotate(b.q,a.n),0)).xyz,vec3f(a.tag.z,b.position.w,b.extra.y),a.uv,a.p,vec4f(20.+a.tag.x,a.tag.y,a.tag.w,b.extra.w));
+ return VOut(f.vp*vec4f(p,1),p,(f.anchor*vec4f(rotate(b.q,a.n),0)).xyz,vec3f(select(abs(a.tag.z),select(0.,1.,a.tag.z<0.),a.tag.w==5.),b.position.w,b.extra.y),a.uv,a.p,vec4f(20.+a.tag.x,a.tag.y,a.tag.w,b.extra.w));
 }
 @vertex fn rigD(a:Part)->@builtin(position) vec4f{return f.sunvp*rigs[u32(a.id)]*vec4f(a.p,1);}
 @vertex fn yardD(a:Part)->@builtin(position) vec4f{
@@ -121,16 +133,27 @@ fn noise(p:vec2f)->f32{
  let i=floor(p);let t=fract(p);let w=t*t*(3.-2.*t);
  return mix(mix(hash(i),hash(i+vec2f(1,0)),w.x),mix(hash(i+vec2f(0,1)),hash(i+1.),w.x),w.y);
 }
+// Compact rest-space 3D field. No stretched polar directions on the
+// ball and no second set of UV seams on the impact surface.
+fn oxideGrain34(p:vec3f)->f32{
+ let k=floor(p.z);let t=fract(p.z);let v=p.xy+vec2f(83.,47.)*k;
+ return mix(noise(v),noise(v+vec2f(83.,47.)),t*t*(3.-2.*t));
+}
 fn shadow(p:vec3f,n:vec3f)->f32{
  let s=f.sunvp*vec4f(p+n*.014,1);let uv=s.xy*vec2f(.5,-.5)+.5;
  let w=1.-smoothstep(.88,.998,max(abs(s.x),abs(s.y)));
  let z=s.z-.000185;
  var a=textureSampleCompareLevel(depthMap,shadeSampler,uv,z,vec2i(0,0));
  if(f.light.w>.5){
-  a=(a+textureSampleCompareLevel(depthMap,shadeSampler,uv,z,vec2i(1,0))
-   +textureSampleCompareLevel(depthMap,shadeSampler,uv,z,vec2i(0,1))
-   +textureSampleCompareLevel(depthMap,shadeSampler,uv,z,vec2i(-1,0))
-   +textureSampleCompareLevel(depthMap,shadeSampler,uv,z,vec2i(0,-1)))*.2;
+  // Fractional taps at two angles break the repeated staircase on
+  // mullions. Preserve firm contact while widening distant penumbrae.
+  let m=1./vec2f(textureDimensions(depthMap));
+  let r=1.04+.31*smoothstep(2.,16.,distance(p,f.eye.xyz));
+  let x=m*vec2f(.887,.383)*r;let y=m*vec2f(-.383,.887)*r;
+  a=(a*1.21+textureSampleCompareLevel(depthMap,shadeSampler,uv+x,z)
+   +textureSampleCompareLevel(depthMap,shadeSampler,uv+y,z)
+   +textureSampleCompareLevel(depthMap,shadeSampler,uv-x,z)
+   +textureSampleCompareLevel(depthMap,shadeSampler,uv-y,z))*.1919386;
  }
  return mix(1.,a,w);
 }
@@ -179,6 +202,21 @@ fn masonrySample(index:i32,base:vec3f,normal:vec3f,uv:vec2f,
  return SurfaceSample(mix(mineral,a.rgb,efflorescence),n,.42+.58*a.a,clamp(b.b,.21,.96));
 }
 
+// Cast the reflection ray to an approximate yard enclosure. The shift
+// keeps the sill and roof line moving across curved panels as the eye moves.
+// Outside the yard fall back smoothly to an unprojected distant direction.
+fn harborRadiance(p:vec3f,r:vec3f,rough:f32)->vec3f{
+ let center=vec3f(0.,.25,3.62);
+ let box=vec3f(18.,12.8,14.3);
+ let local=p-center;
+ let plane=select(vec3f(-18.,-17.,0.),vec3f(18.,10.,17.92),r>vec3f(0.));
+ let times=(plane-p)*sign(r)/max(abs(r),vec3f(.0001));
+ let dist=clamp(min(times.x,min(times.y,times.z)),.12,48.);
+ let amount=1.-smoothstep(.66,1.13,max(abs(local.x)/box.x,max(abs(local.y)/box.y,abs(local.z)/box.z)));
+ let lookup=mix(r,normalize(local+dist*r+vec3f(.000003)),amount*.88);
+ return textureSampleLevel(yardRadiance,repeatSampler,lookup.xzy,clamp(rough*6.4-.43,0.,6.)).rgb;
+}
+
 // Direct GGX with a Schlick Fresnel term. The broad horizon reflection stands
 // in for the surrounding port and the underside receives a weaker soil bounce.
 fn painted18(c:vec3f,p:vec3f,N:vec3f,V:vec3f,occ:f32,roughness:f32,metal:f32,vis:f32)->vec3f{
@@ -195,19 +233,11 @@ fn painted18(c:vec3f,p:vec3f,N:vec3f,V:vec3f,occ:f32,roughness:f32,metal:f32,vis
  let direct=vec3f(1.82,1.43,1.08)*min(vec3f(3.5),ggx*F)*nl*vis*(1.-.93*f.wx.z)*cloud18(p);
  let light=daylight18(p,N,vis);
  let body=albedo*light*light*(1.-metal)*(1.-fres);
- // Project a distant warehouse silhouette onto the clearcoat. The shift
- // across each pane follows the world-space eye ray and panel position.
  var environment=bounce;
- if(r<.365){
-   let q=ray.xy/max(.08,length(ray.xy));
-   let u=(q.x*.93+q.y*.42)*7.3+dot(p.xy,vec2f(.038,-.057));
-   let v=ray.z*7.9+p.z*.103;
-   let facade=1.-smoothstep(-.14,.10,v-1.-2.9*hash(vec2f(floor(u),8.)));
-   let panes=abs(fract(vec2f(u*6.,v*2.14))-.5);
-   let lit=(1.-smoothstep(.26,.4,panes.x))*(1.-smoothstep(.25,.38,panes.y));
-   let brick=mix(vec3f(.078,.066,.057),env*env*.46,lit);
-   let sharp=1.-smoothstep(.20,.365,r);
-   environment=mix(bounce,brick,sharp*facade*smoothstep(-.8,.16,v)*.86);
+ if(r<.76&&f.wind.w>.5){
+   let reflected=harborRadiance(p,ray,r);
+   let specularWeight=(1.-smoothstep(.23,.8,r))*(.84+.13*metal);
+   environment=mix(bounce,reflected*reflected,specularWeight);
  }
  // A second, tighter reflection lobe on intact enamel, rubbed edges and rods.
  // Its attenuation follows cloud coverage, occlusion and Fresnel incidence.
@@ -220,13 +250,19 @@ fn painted18(c:vec3f,p:vec3f,N:vec3f,V:vec3f,occ:f32,roughness:f32,metal:f32,vis
  let reflectedLight=reflection*fres*(1.49-1.076*r);
  return sqrt(max(vec3f(0.),(body+reflectedLight)*occ*occ+(direct+solarCoat)*occ));
 }
+// The rig stream always carries tag 10. Wall tags begin at 20.
+// With a constant family Metal can remove whole unrelated finish trees.
+// Family 3 is the exterior stream (yard and decor). Its tags cover
+// scenery, attached street skins, drums and chipped stone, all under 20.
+// Only rig vertices have tag 10. Keep the generic path for sensors.
+override family35:u32=0u;
 fn opaqueColor(s:VOut)->vec4f{
  let p=s.world;let n0=normalize(s.normal);
  let g=cross(dpdy(p),dpdx(p));
  let gn=g*inverseSqrt(max(1e-15,dot(g,g)));
  var n=select(n0,gn*sign(dot(gn,n0)),s.tag.x>=20.&&s.tag.x<30.&&s.paint.z>.5);
  let view=normalize(f.eye.xyz-p);let dist=distance(f.eye.xyz,p);
- let sun=f.light.xyz;let local=s.local;let tag=i32(round(s.tag.x));let face=i32(round(s.tag.z));
+ let sun=f.light.xyz;let local=s.local;let tag=select(i32(round(s.tag.x)),10,family35==1u);let face=i32(round(s.tag.z));
  let uv=s.uv;let wx=max(.00001,length(fwidth(uv)));let px=max(.00001,length(fwidth(p)));
  let yz=select(p.xz,p.yz,abs(n.x)>abs(n.y));
  let streetArt=face== -1;
@@ -239,7 +275,7 @@ fn opaqueColor(s:VOut)->vec4f{
  var metallic18=0.;var rough18=.79;
  let localFace=abs(cross(dpdx(local),dpdy(local)));
  let machineUV=select(select(local.xz,local.yz,localFace.x>localFace.y),local.xy,localFace.z>max(localFace.x,localFace.y));
- if(tag==14){
+ if((family35==0u||family35==3u)&&tag==14){
    // Cut stone spandrels, deep reveals and varied apartment blinds.
    // The analytic filter converges to the façade average down the river.
    if(abs(n.z)<.5){
@@ -266,7 +302,7 @@ fn opaqueColor(s:VOut)->vec4f{
    }else{
      c*=.74+.14*noise(worldUV*.74)+.045*grain;
    }
- }else if(tag==19){
+ }else if((family35==0u||family35==3u)&&tag==19){
    // Shadow-map contact on the pavement, plus a short ambient falloff at
    // the fractured foot. Lifted chips lose their road-contact darkening.
    let base23=1.-smoothstep(-.016,.067,p.z);
@@ -278,7 +314,7 @@ fn opaqueColor(s:VOut)->vec4f{
    ao*=(1.-.13*foot23-.29*base23)*(.92+.08*max(n.z,0.));
    bump=(grit23.a-.5)*.071+.065*(fleck23-.5);
    spec=.024+.084*wet23;power=19.+32.*wet23;
- }else if(tag>=20){
+ }else if(family35==2u||(family35==0u&&tag>=20)){
    let k=tag-20;
    let street=f.site.w>.5;
    let red=f.site.x<.5;
@@ -319,8 +355,20 @@ fn opaqueColor(s:VOut)->vec4f{
      c+=vec3f(.049,.074,.086)*smoothstep(.02,.085,band);
      c+=vec3f(.067,.06,.036)*(1.-smoothstep(.0,.22,abs(band-.06)));
      c*=.86+.19*noise(uv*vec2f(16.,1.5));
-     sheen=.4;spec=.35;power=93.;
-   }else if(face==0){
+     // A coated outer pane, city reflection and imperfect backing.
+     // Dirty patches follow the material instead of following the eye.
+     let wipe=noise(uv*vec2f(3.4,1.6)+vec2f(11.79,5.42)*value);
+     let grit=textureSampleLevel(cement,repeatSampler,uv*.93+value,clamp(log2(px*531.),0.,9.));
+     let soil=smoothstep(.47,.91,.45*wipe+.38*grit.g+.28*grit.a);
+     let d=normalize(reflection+vec3f(wipe-.45,grit.a-.48,grit.g-.52)*(.017+.044*soil));
+     let reflection34=harborRadiance(p,d,.157+.29*soil);
+     let angle=1.-clamp(dot(view,n),.0,1.);
+     let fres=.28+.56*angle*angle;
+     let edge=1.-smoothstep(.012,.097,abs(uv.y-3.12*round(uv.y/3.12)));
+     c=mix(c*(.67+.36*value),reflection34*(.72+.39*value),fres);
+     c=mix(c,vec3f(.405,.386,.347)*(.81+.4*grit.a),.29*soil+.18*edge);
+     sheen=.165;spec=.24;power=93.;
+   }else if(face==0||face==5||face==7){
      if(k==4||k==0){
        let mat=select(select(6,3,red),select(4,5,brown),k==4);
        let scan=masonrySample(mat,c,n,uv,uvx,uvy,dx12,dy12);
@@ -358,28 +406,107 @@ fn opaqueColor(s:VOut)->vec4f{
      if(k==4){value=textureSampleLevel(clay,repeatSampler,tile,lod);}
      else{value=textureSampleLevel(cement,repeatSampler,tile,lod);}
      c=value.rgb*s.paint.x; bump=(value.a-.5)*.67;
-     if(face==3){c*=1.2;}
+     if(face==3){c*=1.095;}
+     if(face==6||face==1){
+        let fired=select(vec3f(.584,.544,.484),vec3f(.568,.324,.214),k==4);
+        let core=mix(fired,vec3f(.718,.692,.616),smoothstep(.59,.88,value.g)*.57);
+        let stone=clamp((value.rgb-.44)*.74+core,vec3f(.072),vec3f(.843));
+        let layers=noise(uv*vec2f(7.,13.)+s.tag.y*.29);
+        let aggregate=mix(.5,noise(uv*104.+layers*2.),1.-smoothstep(.004,.019,px));
+        let spots=smoothstep(.522,.789,aggregate+.19*(layers-.5));
+        let weathered=select(.0,.13,face==6);
+        c=mix(stone,c,.27+weathered)*s.paint.x*(.80+.32*layers+.16*spots);
+        let pits=textureSampleLevel(cement,repeatSampler,uv*3.4+fract(s.tag.y*.518),clamp(log2(px*1900.),0.,9.));
+        let T=dx12*uvy.y-dy12*uvx.y;let B=dy12*uvx.x-dx12*uvy.x;
+        let normT=T*inverseSqrt(max(1e-18,dot(T,T)));let normB=B*inverseSqrt(max(1e-18,dot(B,B)));
+        n=normalize(n+(.47*(pits.a-.5)+.26*(aggregate-.5))*normT+(.39*(layers-.5)+.16*(value.a-.5))*normB);
+        // Subsurface aggregate is a volume in the shard's unrotated
+        // coordinates. The same inclusions cross the new cut planes,
+        // without being stretched over every long triangle of the return.
+        if(px<.0145){
+          let q=local+vec3f(.812,.412,.371)*s.tag.y;
+          let mineral=oxideGrain34(q*24.);
+          let cut=oxideGrain34(q*77.+mineral*1.6);
+          let pore=oxideGrain34(q*157.);
+          let fresh=select(vec3f(.688,.648,.588),vec3f(.584,.359,.252),k==4);
+          let sand=mix(fresh,vec3f(.721,.697,.637),smoothstep(.38,.79,mineral)*.61);
+          let inclusion=smoothstep(.545,.727,cut+.23*mineral-.09);
+          let occlude=1.-.35*(1.-smoothstep(.172,.321,pore));
+          let detail=1.-smoothstep(.00055,.0145,px);
+          let scrub=clamp((.39+.37*inclusion+.27*mineral)*detail,.0,.84);
+          c=mix(c,sand*(.44+.4*mineral+.36*cut+.15*pore)*occlude,scrub);
+          n=normalize(n+((cut-.5)*normT*.52+(pore-.5)*normB*.45)*detail);
+        }
+        spec=.012;power=14.;ao*=.82+.15*layers;
+     }
    }
    if(face==2){
      // A desaturated mineral core with soft grey fines at the rim.
      let fines=.7*noise(uv*36.)+.3*noise(uv*119.);
-     let cavity=select(vec3f(.246,.241,.222),vec3f(.263,.222,.187),k==4);
-     c=cavity*(.88+.28*fines);spec=.008;sheen=0.;
+     let cavity=select(vec3f(.338,.325,.302),vec3f(.341,.293,.252),k==4);
+     c=cavity*(.81+.32*fines-.12*s.paint.y);spec=.008;sheen=0.;
      if(k==3){c=vec3f(.125,.172,.177);sheen=.085;}
    }
    // Rough, newly exposed edges pick up mineral fines. Project on the
    // body in rest space so a cut board never stretches a facade texel.
+   // On a cut lip paint.x interpolates from the intact skin to the
+   // shared edge. Keep the dressed face beyond that physically short band.
+   // The two banks separate differently as the local bond is spent.
+   if(face==5&&s.paint.y>.008){
+     let distance34=s.paint.x;
+     let damage34=smoothstep(.016,.73,s.paint.y);
+     let lost=max(damage34,.66*s.paint.z);
+     let slope=abs(dot(n0,gn));
+     let mask34=1.-smoothstep(.003,.026,px);
+     let seamUV=uv+vec2f(.172,.138)*s.tag.y;
+     let grit=textureSampleLevel(cement,repeatSampler,seamUV*3.4,clamp(log2(px*1240.),0.,9.));
+     let fleck=textureSampleLevel(worksite18,repeatSampler,seamUV*2.02,16,clamp(log2(px*1780.),0.,9.));
+     let tooth=noise(seamUV*73.+.6*grit.a+.83*fleck.g);
+     let dry=noise(seamUV*18.3+.46*tooth);
+     let scarp=distance34+lost*(.24+.37*dry+.33*tooth+.25*(fleck.g-.35))-.54;
+     let edge=smoothstep(.343,.83,scarp);
+     let bevel=smoothstep(.58,.90,distance34+.06*dry);
+     let scar=lost*clamp(.08*bevel+1.32*(1.-slope)*bevel+edge,0.,.98);
+     let brick34=k==4;
+     let core=select(vec3f(.644,.593,.523),vec3f(.614,.305,.175),brick34);
+     let mortar=mix(core,vec3f(.736,.699,.634),smoothstep(.47,.73,.45*fleck.g+.53*dry+.18*grit.g));
+     // Rounded inclusions and pores. Fresh exposed binder remains
+     // slightly lighter than a weathered face except in recesses.
+     let pit=1.-smoothstep(.11,.32,.52*tooth+.34*dry+.17*grit.a);
+     let abrasion=mortar*(.43+.57*grit.g+.32*tooth+.14*grain+.28*fleck.g);
+     c=mix(c,abrasion*(1.-.42*pit*mask34),scar);
+     let geometry=gn*sign(dot(n0,gn));
+     let T=dx12*uvy.y-dy12*uvx.y;
+     let B=dy12*uvx.x-dx12*uvy.x;
+     let u=T*inverseSqrt(max(1e-18,dot(T,T)));let v=B*inverseSqrt(max(1e-18,dot(B,B)));
+     let grainN=u*(tooth-.5)+v*(grit.a-.5);
+     n=normalize(mix(n,geometry+mask34*grainN*.93,scar));
+     spec*=1.-.81*scar;ao*=1.-.14*scar*(1.-dry);
+   }
+   // Intact cast work and the brick face retain sub-centimetre mineral
+   // roughness at macro camera distances. Keep it quiet at game scale.
+   if((face==5||face==7||face==4||face==0)&&k!=7&&k!=6&&k!=8&&px<.009){
+     let magnification=1.-smoothstep(.001,.009,px);
+     let aggregate34=textureSampleLevel(worksite18,repeatSampler,uv*1.64+.171*fract(f.site.z*.21),16,clamp(log2(px*1210.),0.,9.));
+     let stone34=textureSampleLevel(cement,repeatSampler,uv*6.8,clamp(log2(px*2430.),0.,9.));
+     let porous=.62*aggregate34.g+.38*stone34.a;
+     let cavity34=1.-smoothstep(.182,.34,porous);
+     let variation=clamp(.891+.263*porous+.063*(grain-.5)-.22*cavity34,.65,1.165);
+     c*=mix(1.,variation,magnification);
+     bump+=.147*magnification*(stone34.a-.5);
+   }
    if(s.paint.z>.5&&k!=3&&face!=4){
      let gritUV=vec2f(dot(local,vec3f(.79,.574,.225)),dot(local,vec3f(-.11,-.22,1.)))+vec2f(.37,.63)*s.tag.y;
      let gritSample=textureSampleLevel(cement,repeatSampler,gritUV*1.73,clamp(log2(max(.6,px*874.)),0.,8.));
      let fines=gritSample.rgb*select(vec3f(.944,.925,.885),vec3f(.926,.687,.524),k==4);
      let wear=clamp(.16+.24*s.paint.y+.23*gritSample.a,0.,.66);
-     c=mix(c,fines,wear*select(.59,1.,face!=0));bump+=.14*(gritSample.a-.5);
+     c=mix(c,fines,wear*select(.55,.84,face==1||face==6||face==5));bump+=.14*(gritSample.a-.5);
      ao*=.74+.26*smoothstep(.025,.6,p.z);spec*=.57;
    }
    ao*=1.-.07*s.paint.y;
- }else if(tag==10){
+ }else if(family35!=3u&&tag==10){
    let actor=i32(round(f.fwd.w));let joint=i32(round(s.tag.y));
+   let ball=actor==8&&joint==3&&abs(length(local)-.65)<.006&&local.z<.632;
    let surf=machineFinish18(c,local,n,p.z,actor,joint,f.wx.x,px);
    let lod=clamp(log2(px*320.),0.,9.);
    let finishSeed=vec2f(.327,.153)*s.tag.y+vec2f(.37,.192)*f.fwd.w;
@@ -389,8 +516,8 @@ fn opaqueColor(s:VOut)->vec4f{
    let metalTex=textureSampleLevel(worksite18,repeatSampler,coords,7,lod);
    let glass=surf.roughness<.26&&surf.metallic<.25;
    let wear=select(1.,.12,glass)*(1.-.83*smoothstep(.019,.11,px));
-   let pits=clamp(.205*(plate.r-.425)+.235*(plate.g-.232)+.105*(mottling-.5),-.147,.155);
-   let edge=smoothstep(.51,.82,plate.r-plate.b+.2*(1.-plate.a))*(.24+.68*mottling);
+   let pits=clamp(.311*(plate.r-.39)+.206*(plate.g-.225)+.099*(mottling-.5),-.134,.15);
+   let edge=smoothstep(.349,.611,plate.r-plate.b+.43*(1.-plate.a))*(.15+.77*mottling);
    c=mix(surf.color*(1.+wear*pits),vec3f(.338,.198,.116),edge*wear*.39);
    metallic18=clamp(surf.metallic*(1.-edge*wear),0.,1.);
    rough18=clamp(surf.roughness+wear*(.32*(metalTex.b-.82)+.31*edge+.12*(1.-plate.a)-.109*smoothstep(.29,.75,mottling)),.15,.97);
@@ -398,6 +525,99 @@ fn opaqueColor(s:VOut)->vec4f{
    let tangent=normalize(cross(n,select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(n.z)>.93)));
    let slopes=clamp(surf.micro+(metalTex.rg-.5)*.37*wear,vec2f(-.155),vec2f(.155));
    n=normalize(n+tangent*slopes.x+cross(n,tangent)*slopes.y);
+   // Triplanar casting in rest coordinates. Break oxide continuity with
+   // smooth abrasion and small fractured pits, never cylindrical bands.
+   if(ball){
+     let radial=normalize(local);
+     let w2=radial*radial;
+     let weight=w2*w2/max(.001,dot(w2,w2));
+     let atlas=local*.88+vec3f(.31,.61,.17);
+     let castLod=clamp(log2(px*541.),0.,9.);
+     let plateX=textureSampleLevel(worksite18,repeatSampler,atlas.yz,6,castLod);
+     let plateY=textureSampleLevel(worksite18,repeatSampler,atlas.zx,6,castLod);
+     let plateZ=textureSampleLevel(worksite18,repeatSampler,atlas.xy,6,castLod);
+     let nX=textureSampleLevel(worksite18,repeatSampler,atlas.yz,7,castLod);
+     let nY=textureSampleLevel(worksite18,repeatSampler,atlas.zx,7,castLod);
+     let nZ=textureSampleLevel(worksite18,repeatSampler,atlas.xy,7,castLod);
+     let sample=plateX*weight.x+plateY*weight.y+plateZ*weight.z;
+     let rust=nX*weight.x+nY*weight.y+nZ*weight.z;
+     let fuv=local.xz+vec2f(.77,-.47)*local.y;
+     let fine=1.-smoothstep(.003,.014,px);
+     let pore=mix(.5,oxideGrain34(local*263.+.48*local.x),fine);
+     let dings=oxideGrain34(local*25.7+vec3f(pore*.49,-pore*.34,.37));
+     let age=.56*oxideGrain34(local*3.3+vec3f(.08*dings,-.19*dings,.31))+.44*oxideGrain34(local*7.+.87);
+     let exposed=smoothstep(.46,.68,.56*age+.16*dings+.21*(1.-local.z)+.09*pore);
+     let patina=smoothstep(.54,.84,.68*(1.-age)+.29*dings+.65*(sample.r-sample.b-.178)+.14*(pore-.5))*(1.-.78*exposed);
+     let flint=smoothstep(.097,.284,1.-sample.a+.19*(pore-.5)+.183*(dings-.5));
+     let iron=mix(vec3f(.32,.319,.311),vec3f(.497,.49,.469),exposed*.91);
+     let oxide=mix(vec3f(.243,.164,.109),vec3f(.463,.318,.21),.53*dings+.47*pore);
+     c=mix(iron,oxide,.90*patina)*(.62+.73*sample.r+.17*pore)*(1.-.37*flint);
+     let frost=smoothstep(.66,.86,.34*age+.38*dings+.28*pore)*smoothstep(-.27,.96,radial.z);
+     c=mix(c,vec3f(.569,.524,.474),frost*.61);
+     metallic18=clamp(.82-.61*patina+.109*exposed-.49*frost-.28*flint,.13,.95);
+     rough18=clamp(.59+.17*patina-.141*exposed+.29*(rust.b-.777)+.113*(pore-.5)-.14*f.wx.x+.145*flint,.28,.86);
+     let slopes0=vec3f(0.,nX.r-.5,.5-nX.g)*weight.x+vec3f(.5-nY.g,0.,nY.r-.5)*weight.y+vec3f(nZ.r-.5,.5-nZ.g,0.)*weight.z;
+     let slope=slopes0-radial*dot(radial,slopes0);
+     let axis=normalize(cross(radial,select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(radial.z)>.98)));
+     let N=normalize(n0);
+     let T=normalize(cross(N,select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(N.z)>.98)));
+     let detail=(.34+.57*fine)*(1.-.43*exposed);
+     n=normalize(N+T*(dot(axis,slope)*detail+.041*(dings-.5))+cross(N,T)*(dot(cross(radial,axis),slope)*detail+.048*(pore-.5)));
+     ao=clamp(surf.occlusion,0.,1.)*(.78+.22*sample.a);
+   }else{
+     let dirt=1.-smoothstep(.21,1.46,p.z+.45*(mottling-.5));
+     let scale=clamp(.19*noise(coords*6.3)+.54*plate.r+.27*plate.a,0.,1.);
+     let patina=clamp(.78-.47*metallic18-.70*select(0.,1.,glass),0.,1.);
+     let soilTint=vec3f(.311,.254,.189)*(.85+.41*scale);
+     let patches=patina*(.058+.49*dirt)*smoothstep(.24,.61,scale+.53*(mottling-.5));
+     c=mix(c,soilTint,patches);
+     let polish=select(.0,.189,actor==7&&joint==2&&local.z<.30);
+     rough18=clamp(rough18+.22*patches+.09*(scale-.54)-polish,.13,.99);
+     metallic18=clamp(metallic18*(1.-patches)+polish,.0,.97);
+     let bucket=actor==6&&joint==4;
+     let blade=actor==7&&joint==2;
+     if(bucket||blade){
+       // Polished digging lip and mud retained behind the cutting edge.
+       // The pattern is fixed to the steel as the bucket curls and slews.
+       let mass=clamp(fract(f.site.w)/.375,0.,1.);
+       let span=select(local.y,local.z,bucket);
+       let along=select(local.z,local.x,bucket);
+       let uvTool=vec2f(span,along)+local.y*select(vec2f(.0),vec2f(.066,-.09),bucket);
+       let q=uvTool+vec2f(.33,.67);
+       let strata=noise(q*8.53+.34*mottling);
+       let grit=textureSampleLevel(worksite18,repeatSampler,coords*1.6+strata*.019,16,clamp(log2(px*772.),0.,9.));
+       let gouge=textureSampleLevel(worksite18,repeatSampler,coords*1.6+strata*.019,17,clamp(log2(px*772.),0.,9.));
+       let toolArc=span+select(.015*strata,.062*along*along-.18*along+.041*strata,bucket);
+       let line=noise(vec2f(toolArc*257.,along*7.8));
+       let nearWear=1.-smoothstep(.0017,.0108,px);
+       let brush=smoothstep(.628,.814,line)*nearWear*(.38+.54*strata);
+       let lip=select(1.-smoothstep(.082,.349,local.z+.11*(strata-.5)),smoothstep(.894,1.336,local.x+.19*(strata-.5)),bucket);
+       let worn=clamp(.26*brush+.58*lip+.26*strata,.0,.93);
+       let iron=mix(vec3f(.211,.209,.196),vec3f(.535,.549,.563),worn);
+       let coating=select(.16+.7*(1.-smoothstep(.21,.77,local.z+.18*(mottling-.5))),.875,bucket);
+       let oxide=smoothstep(.41,.68,plate.r-.41*plate.b+.235*strata)*(1.-lip);
+       c=mix(c,mix(iron,vec3f(.355,.207,.11),oxide*.71)*(.65+.39*plate.a+.18*(metalTex.b-.83)+.13*brush),coating);
+       let toe=select(1.-smoothstep(.25,.59+.74*mass,local.z),smoothstep(.087,.85,local.x+.39*mass),bucket);
+       let fleck=oxideGrain34(local*73.);
+       let catchment=.4*strata+.22*fleck+.18*(1.-grit.a)+.2*mottling;
+       let packedEarth=clamp(smoothstep(.408-.160*mass,.605-.123*mass,catchment)*(.071+.869*toe)*(1.-lip*.73),0.,.881);
+       let mud=mix(grit.rgb*vec3f(.89,.743,.59),vec3f(.268,.205,.135)*(.72+.55*grit.a),.49)*(.883+.24*fleck)*(1.-.35*f.wx.x);
+       c=mix(c,mud,packedEarth);
+       let mudSteel=coating*(.79+.16*worn)*(1.-.63*oxide);
+       metallic18=mix(metallic18,mudSteel,coating)*(1.-packedEarth);
+       rough18=mix(mix(rough18,.59-.31*worn+.12*oxide,coating),.93-.3*f.wx.x,packedEarth);
+       let pit=packedEarth*(gouge.rg-.5)*.84+(1.-packedEarth)*(metalTex.rg-.5)*.37;
+       n=normalize(n+tangent*(pit.x+.032*(line-.5)*nearWear)+cross(n,tangent)*pit.y);
+       ao*=.79+.19*grit.a;
+     }else if(actor==6&&joint==5){
+       // Match the carried layer to the scanned mineral within the cut.
+       let packed=textureSampleLevel(worksite18,repeatSampler,machineUV*.764+vec2f(.37,.51),16,clamp(log2(px*693.),0.,9.));
+       let slope=textureSampleLevel(worksite18,repeatSampler,machineUV*.764+vec2f(.37,.51),17,clamp(log2(px*693.),0.,9.));
+       c=mix(c,packed.rgb*vec3f(.89,.796,.711),.71)*(1.-.25*f.wx.x);
+       n=normalize(n+tangent*(slope.x-.53)+cross(n,tangent)*(slope.y-.54));
+       metallic18=.0;rough18=.906-.164*f.wx.x;ao*=.64+.35*packed.a;
+     }
+   }
  }else if(tag==1){
    let a=noise(p.xy*.26);let b=noise(p.xy*1.67);let grit=noise(p.xy*19.);
    let tire=p.y+.013*p.x*p.x-.45*p.x+1.7;
@@ -652,7 +872,7 @@ fn opaqueColor(s:VOut)->vec4f{
  let grazing=pow(1.-clamp(dot(view,n),0.,1.),3.);
  let reflected=horizon(reflect(-view,n));
  var outColor=c*daylight18(p,n,visibility)*ao+vec3f(1.,.86,.65)*highlight*(1.-.85*f.wx.z);
- if(tag==10){outColor=painted18(c,p,n,view,ao,rough18,metallic18,visibility);}
+ if(family35!=3u&&tag==10){outColor=painted18(c,p,n,view,ao,rough18,metallic18,visibility);}
  if(pavement){
     let r=reflect(-view,n);let reflectedSky=horizon(r);
     let fRoad=(.011+.42*grazing)*(1.-rough18*.87)*(.5+.5*visibility);
@@ -728,7 +948,7 @@ fn finish27(s:VOut,color:vec3f,z:f32)->vec3f{
  let facing=clamp(abs(dot(N,V)),0.,1.);
  let nv=1.-facing;
  let fres=nv*nv*nv*nv;
- let tag=i32(round(s.tag.x));
+ let tag=select(i32(round(s.tag.x)),10,family35==1u);
  let near=1.-smoothstep(14.,45.,z);
  let wet=clamp(f.wx.x,0.,1.);
  let cloud=clamp(f.wx.z,0.,1.);
@@ -736,7 +956,7 @@ fn finish27(s:VOut,color:vec3f,z:f32)->vec3f{
  let sunDot=clamp(dot(sun,R),0.,1.);
  let back=clamp(dot(-V,sun),0.,1.);
  var c=color;
- if(tag==10&&near>0.){
+ if(family35!=3u&&tag==10&&near>0.){
    let actor=i32(round(f.fwd.w));
    let joint=i32(round(s.tag.y));
    let tint=s.paint;
@@ -753,9 +973,9 @@ fn finish27(s:VOut,color:vec3f,z:f32)->vec3f{
    let fallback=mix(c,dome,.32);
    let skyWeight=(.055+.27*fres+.06*wet)*near*polish*(1.-.51*cloud);
    if(glass||rod){
-     let reflected=pane27(s.world,R,near);
+     let reflected=harborRadiance(s.world,R,select(.16,.24,rod));
      let env=reflected*select(vec3f(.748,.797,.825),vec3f(.90,.91,.915),rod);
-     let w=near*select(.29+.32*fres,.37,rod);
+     let w=near*select(.37+.34*fres,.37,rod);
      c=sqrt(max(vec3f(0.),mix(c*c,env*env,w)));
    }else{
      c=mix(c,fallback,skyWeight);
@@ -769,7 +989,7 @@ fn finish27(s:VOut,color:vec3f,z:f32)->vec3f{
      c+=warm*key*shadow(s.world,N)*clamp(dot(sun,N)*2.3,0.,1.)*(1.-.94*cloud);
    }
  }else if((tag==23||tag==4||tag==15)&&abs(N.z)<.41&&near>.02){
-   let reflected=pane27(s.world,R,near);
+   let reflected=mix(pane27(s.world,R,near),harborRadiance(s.world,R,.178),.78);
    let w=(.085+.26*fres)*near;
    c=mix(c,reflected*vec3f(.71,.776,.797),w);
  }else if(tag==7){

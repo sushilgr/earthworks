@@ -30,7 +30,7 @@ fn machineFinish18(base:vec3f, local:vec3f, n:vec3f, z:f32, actor:i32, joint:i32
   let tyreR=select(.58,.51,truck);
   let rr=length(vec2f(local.x-hubX,local.z-tyreR))/tyreR;
   let tyre=select(0.,smoothstep(.625,.665,rr),wheel);
-  let shoe=(crawler&&joint>=60)||(crane&&joint>=23);
+  let shoe=(crawler&&joint>=60&&joint<160)||(crane&&joint>=23);
   let rod=(actor==6&&(joint==8||joint==12||joint==16||joint==20))||(actor==7&&(joint==8||joint==12))||(truck&&(joint==11||joint==12));
   let pin=crawler&&((joint>=7&&joint<=22&&((joint-7)&3)>=2)||(actor==6&&(joint==27||joint==28))||(actor==7&&(joint==31||joint==32)));
   let rope=crane&&((joint>=4&&joint<=15)||joint==21||joint==22);
@@ -54,7 +54,7 @@ fn machineFinish18(base:vec3f, local:vec3f, n:vec3f, z:f32, actor:i32, joint:i32
   let mid=noise(q*8.3+broad*1.6);
   let run=.57*noise(vec2f((local.x+local.y*.8)*8.+seed.x+mid*.35,local.z*2.2+broad*1.28))+.43*mid;
   var chip=.5;var g=vec2f(.5);
-  if(near>0.){chip=mix(.5,noise(q*43.+mid*1.9),near);}
+  if(near>0.){chip=mix(.5,noise(q*61.+mid*1.9),near);}
   if(fine>0.){g=mix(g,vec2f(noise(q*171.),noise(q.yx*183.+7.4)),fine);}
 
   // ---------------------------------------------------------------- where work touches the machine
@@ -119,7 +119,7 @@ fn machineFinish18(base:vec3f, local:vec3f, n:vec3f, z:f32, actor:i32, joint:i32
   let lum=dot(base,vec3f(.2126,.7152,.0722));
   // Weathered enamel: less chroma, slow tonal drift, chalk on upward faces.
   let up=max(n.z,0.);
-  var coat=mix(base,vec3f(lum),(.09+.12*broad)*(1.-.45*ivory))*(.845+.135*broad+.045*mid);
+  var coat=mix(base,vec3f(lum),(.136+.146*broad)*(1.-.45*ivory))*(.792+.158*broad+.059*mid);
   coat=mix(coat,vec3f(lum*.94+.055),.15*up*up*broad);
   coat*=1.-.10*smoothstep(.55,.85,run)*(1.-up);
   let coatRough=.28+.19*broad+.075*up;
@@ -142,8 +142,8 @@ fn machineFinish18(base:vec3f, local:vec3f, n:vec3f, z:f32, actor:i32, joint:i32
   let low=1.-smoothstep(.35,1.7,z);
   let cluster=smoothstep(.38,.74,.6*broad+.4*run);
   let loss=clamp(edge*(.50+.42*cluster)+(.03+.13*low)*cluster,0.,1.);
-  let at=mix(.90,.505,sqrt(loss));
-  let field=.58*chip+.30*mid+.12*run;
+  let at=mix(.91,.546,sqrt(loss));
+  let field=.50*chip+.28*mid+.11*run+.11*g.x;
   let flake=mix(.36*loss*loss,smoothstep(at,at+.028,field),near)*paint;
   let core=mix(.4,smoothstep(at+.030,at+.085,field),near);
   let aged=smoothstep(.36,.66,broad)*(1.-.55*edge);
@@ -185,6 +185,7 @@ fn machineFinish18(base:vec3f, local:vec3f, n:vec3f, z:f32, actor:i32, joint:i32
     let film=.10+.16*smoothstep(.5,.8,mid);
     c=mix(min(base*1.05,vec3f(.86)),vec3f(.36,.34,.31),film);rough=.13+.16*film;metal=1.-.35*film;bump=.003;
   }
+  if(actor==6&&joint>=160&&hi<.2){ c=base*(.86+.21*mid); metal=0.; rough=.65+.18*mid;bump=.018; }
   if(soil){
     c=mix(vec3f(.335,.262,.190),vec3f(.462,.378,.286),.55*mid+.45*chip)*(.88+.2*broad);rough=.95;metal=0.;bump=.14;
   }

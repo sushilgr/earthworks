@@ -20,9 +20,10 @@ export async function makeFilm(dev,screen,code){
      return {pipe,bind}
    });
  }
- function composite(encoder,out,look,amount,cab=false){
-    const key=look+'/'+amount+'/'+cab;
-    if(last!==key){last=key;dev.queue.writeBuffer(optics,0,new Float32Array([amount,look==='late'?1.21:look==='dappled'?1.22:1.19,cab?1:0,look==='survey'?0:1]))}
+ function composite(encoder,out,look,amount,cab=false,focus=0){
+    const distance=look==='survey'||cab||!focus?0:Math.round(focus*200)/200;
+    const key=look+'/'+amount+'/'+cab+'/'+distance;
+    if(last!==key){last=key;dev.queue.writeBuffer(optics,0,new Float32Array([amount,look==='late'?1.21:look==='dappled'?1.22:1.19,cab?1:-distance,look==='survey'?0:1]))}
     for(let i=look==='survey'||amount===0?3:0;i<4;i++){
       const pass=encoder.beginRenderPass({colorAttachments:[{view:i===3?out:views[i+1],loadOp:'clear',storeOp:'store'}]});
       const {pipe,bind}=stages[i];pass.setPipeline(pipe);pass.setBindGroup(0,bind);pass.draw(3);pass.end()

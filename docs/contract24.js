@@ -5,7 +5,11 @@ import {createPush24,pushPlan24} from './push24.js';
 const clip=(v,b=1)=>Math.max(-b,Math.min(b,v)),round=x=>Math.round(100*x)/100;
 const names={prepare:'Fold arm',drive:'Approach pile',aim:'Align bucket',bite:'Cut into rubble',scoop:'Gather fragments',curl:'Curl bucket',lift:'Lift clear',back:'Reverse to bay',wait:'Check loading zone',swing:'Slew to truck',over:'Position bucket',release:'Load Truck A',weigh:'Check payload',retract:'Retract arm',return:'Return to station',park:'Stow bucket',align:'Align tracks',approach:'Approach rubble',push:'Clear lane',withdraw:'Reverse clear',parking:'Park blade',haul:'Haul to recycler',tip:'Tip onto belt',lower:'Lower truck bed',ready:'Verify receipt'};
 export function swing24(i,s){
- if(i<360)return {trigger:i<120,luff:i<57?-1:0,winch:i<57?.75:0,slew:i>=84&&i<156?1:0};
+ // Hoist through the parked-machine envelope first. Pay out only on
+ // the inbound arc, staying clear of both the cab and the facade.
+ if(i<360)return {trigger:i<153,luff:clip(5*((i<120?47:46)*Math.PI/180-s.angle)),
+  winch:clip(2.1*(s.cable-(i<120?6.2:8.6))),
+  slew:i<147?0:i<165?.97:clip(3.45*(.143-s.slew)-.40*s.slewRate)};
  return {winch:clip(2.4*(s.cable-3.10)),luff:clip(4.5*(.90757-s.angle)),slew:clip(-1.35*s.slew-.41*s.slewRate,.45)}
 }
 export function createContract24(y){
@@ -102,7 +106,16 @@ export function createContract24(y){
    }
    if(j.phase==='auto'){
      keys.excavator={holdCycle:true};keys.dozer={holdCycle:true};
-     if(!route)keys[kind==='dig'?'excavator':'dozer']=op.step(dt);
+     if(!route){
+       // Publish the pilot axes once as float32, as a real control packet.
+       // Tiny differences in JS trig must not reach nonlinear bucket contact.
+       // The integrator, impulses, poses and carried mass remain in float64.
+       const axes=op.step(dt);
+       for(const k of ['boom','stick','curl','slew','throttle','steer','lift','tilt']){
+         if(typeof axes[k]==='number')axes[k]=Math.fround(axes[k]);
+       }
+       keys[kind==='dig'?'excavator':'dozer']=axes
+     }
      j.truckCommand=route?{dispatch:true}:{};
    }else if(route&&['manual','hold'].includes(j.phase)){
      j.truckCommand=y.active===3?{...cmd,unit:'A',manual:true}:{manual:true,brake:1,unit:'A'}

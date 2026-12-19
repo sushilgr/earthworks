@@ -20,7 +20,7 @@ body{margin:0;background:#0c2024}
 .start28 .s28-back{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(120% 90% at 70% 30%,#1b4046,#0c2024 70%)}
 .start28 .s28-shot,.start28 .s28-film{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.5s ease}
 .start28 .s28-shot{background:center 38%/cover no-repeat;animation:s28-drift 32s ease-in-out infinite alternate;will-change:transform}
-.start28 .s28-play{background-image:url(./play27.jpg)}
+.start28 .s28-play{background-image:url(./play27.jpg?v=impact1)}
 .start28 .s28-lab{background-image:url(./ops27.jpg);animation-direction:alternate-reverse}
 .start28 .s28-film{object-fit:cover;object-position:center 38%}
 .start28[data-scene=play] .s28-play,.start28[data-scene=lab] .s28-lab,.start28[data-scene=play].is-live .s28-film{opacity:1}

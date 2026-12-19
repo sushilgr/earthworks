@@ -123,12 +123,12 @@ fn earthColor(s:Surface)->vec4f{
  let streak=noise(uv2*vec2f(1.07,2.23)+broad*.45);
  let gravel=medium.b*.26+near.b*.47+micro.b*.27;
  let vein=sin((p.z+.032*streak+.045*broad)*28.+p.x*.44+p.y*.64);
- let dry=mix(vec3f(.492,.357,.251),vec3f(.679,.537,.393),.62*broad+.38*streak);
+ let dry=mix(vec3f(.403,.329,.259),vec3f(.584,.493,.398),.62*broad+.38*streak);
  let fill=smoothstep(.006,.108,s.attributes.x);
  let dig=smoothstep(.016,.205,-s.attributes.x);
  let churn=smoothstep(.01,.76,s.attributes.y);
  let moist=max(churn*.72,max(dig,fill*.72));
- let clay=mix(vec3f(.429,.271,.174),vec3f(.549,.367,.237),.54*streak+.46*broad)+vec3f(.027,.025,.015)*vein*dig;
+ let clay=mix(vec3f(.341,.247,.19),vec3f(.468,.348,.258),.54*streak+.46*broad)+vec3f(.027,.025,.015)*vein*dig;
  var color=mix(dry,clay,moist);
  color=mix(color,vec3f(.69,.63,.535),clamp((near.a+.4*medium.a)*.42,0.,1.)*(1.-.47*moist));
  let boundary=14.-max(abs(p.x),abs(p.y));
@@ -169,7 +169,7 @@ fn earthColor(s:Surface)->vec4f{
   ao*=1.-.29*exp(-1.17*dot(b.xy,b.xy)/max(1.,b.z))/(1.+.39*max(0.,b.z));
  }
  ao*=1.-s.attributes.z;
- let marker=survey.marker;
+ let marker=survey.marker;var painted=0.;
  if(marker.w>0.){
  // Survey paint follows the live height field. Keep width stable as the camera backs away.
  let plan=p.xy-marker.xy;
@@ -196,7 +196,7 @@ fn earthColor(s:Surface)->vec4f{
   ink=max(centerLine,max(bar,chevron));secondary=max(chevron,guide*centerLine);
  }
  let paint=mix(vec3f(.99,.665,.193),vec3f(1.,.931,.744),secondary);
- let painted=clamp(marker.w*ink*(.907+.25*(gravel-.5)),0.,1.);
+ painted=clamp(marker.w*ink*(.907+.25*(gravel-.5)),0.,1.);
  color=mix(color,paint,painted);
  }
  let film=textureSampleLevel(film16,repeatSampler,(p.xy/.28+50.5)/101.,0.).r;
@@ -222,6 +222,27 @@ fn earthColor(s:Surface)->vec4f{
  let hue18=clamp(source18.rgb/vec3f(.325,.288,.232),vec3f(.26),vec3f(1.8));
  let embedded=mix(color*vec3f(.97,.993,1.04),source18.rgb*(1.35-.38*damp),.24);
  color=mix(color,embedded*(.48+.52*hue18),.95-.3*apron);
+ // 3 m survey of coarse aggregate, following cuts, runoff and machine
+ // pressure. A rotated sample interrupts macro repetition. Keep fresh
+ // clay exposed on the wall of a trench and between newly packed tyres.
+ let mineralUV=uv2*vec2f(.342,-.342);
+ let mineralB=vec2f(mineralUV.y,-mineralUV.x)*1.19+vec2f(.376,.207);
+ let gravelA=textureSampleBias(worksite18,repeatSampler,mineralUV,16,-.42);
+ let gravelB=textureSampleBias(worksite18,repeatSampler,mineralB,16,-.42);
+ let nxA=textureSampleBias(worksite18,repeatSampler,mineralUV,17,-.38);
+ let nxB=textureSampleBias(worksite18,repeatSampler,mineralB,17,-.38);
+ let pockets=noise(.175*uv+vec2f(.31,.19)*broad);
+ let seams=smoothstep(.42,.59,.53*pockets+.34*streak+.13*medium.b);
+ let hsv=mix(gravelA,gravelB,seams);
+ let detail=mix(nxA.xy-vec2f(.55,.545),vec2f(.545-nxB.y,nxB.x-.55),seams);
+ let grainN=vec2f(dot(detail,vec2f(.85,.526)), dot(detail,vec2f(.526,-.85)));
+ let crust=clamp(.46+.71*(pockets-.43)+.49*(medium.b-.48)+.53*(broad-.45),.14,.93)*(1.-.66*moist)*(1.-.43*pressed)*(1.-.57*apron)*(1.-.91*painted);
+ let cutColor=mix(vec3f(1.05,1.02,.998),vec3f(.458,.489,.533),damp);
+ let grit=hsv.rgb*cutColor*(.906+.117*streak+.183*(gravel-.47))*(1.-.313*max(print,tyre));
+ let fines=clamp(.63+dot(hsv.rgb,vec3f(.38,.34,.15)),.74,1.45);
+ color=mix(color*fines,grit,crust);
+ ao*=mix(1.,.662+.327*hsv.a,crust);
+ n=normalize(mix(n,n0,.60*crust)+vec3f(grainN*(1.9*crust+.28)*(1.-.73*buff),0.));
  // The crushed concrete fraction moves with the solver, independent of tire ink.
  let crushed=textureSampleLevel(rubbleMask19,repeatSampler,(p.xy/.14+100.5)/201.,0.).r;
  let coarse=textureSample(worksite18,repeatSampler,uv2*vec2f(.89,-.89),4);
@@ -265,7 +286,7 @@ fn earthColor(s:Surface)->vec4f{
 // The aggregate proxy uses one shared unit mesh and packed per-clump motion samples.
 struct ChipOut {
  @builtin(position) pos:vec4f, @location(0) point:vec3f, @location(1) n:vec3f,
- @location(2) albedo:vec3f
+ @location(2) albedo:vec3f, @location(3) local34:vec3f
 }
 fn orient(v:vec3f,a:f32)->vec3f{
  return vec3f(v.x*cos(a)-v.y*sin(a),v.x*sin(a)+v.y*cos(a),v.z);
@@ -276,7 +297,7 @@ fn chipPoint(v:vec3f,b:Clod)->vec3f{
 }
 @vertex fn chunk(@location(2) v:vec3f,b:Clod)->ChipOut{
  let p=chipPoint(v,b);
- return ChipOut(f.vp*vec4f(p,1),p,normalize(orient(v*vec3f(.85,1.,1.45),b.tint.w)),b.tint.xyz);
+ return ChipOut(f.vp*vec4f(p,1),p,normalize(orient(v*vec3f(.85,1.,1.45),b.tint.w)),b.tint.xyz,v*b.center.w+vec3f(.33,.61,.28)*fract(b.tint.r*38.));
 }
 @vertex fn chunkD(@location(2) v:vec3f,b:Clod)->@builtin(position) vec4f{
  return f.sunvp*vec4f(chipPoint(v,b),1);
@@ -286,8 +307,15 @@ fn clodColor(s:ChipOut)->vec4f{
  let gn=q*inverseSqrt(max(1e-13,dot(q,q)));
  let n=normalize(mix(s.n,gn*sign(dot(gn,s.n)),.48));
  let wet=clamp(f.wx.x,0.,1.);
- let albedo=s.albedo*mix(vec3f(1.),vec3f(.63,.665,.71),.72*wet);
- return lit(s.point,n,albedo,.84+.16*max(0.,n.z),shade(s.point,n),.019+.030*wet);
+ let uv=s.local34.xz+s.local34.y*vec2f(.596,.764);
+ let lod=clamp(log2(1287.*max(.0001,length(fwidth(s.point)))),0.,9.);
+ let mineral34=textureSampleLevel(worksite18,repeatSampler,uv*1.37,16,lod);
+ let rock=textureSampleLevel(worksite18,repeatSampler,uv*1.37,17,lod);
+ let tangent=normalize(cross(n,select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(n.z)>.93)));
+ let fine=normalize(n+tangent*(rock.r-.54)*.78+cross(n,tangent)*(rock.g-.54)*.78);
+ let tone=vec3f(.94,.823,.729)*mineral34.rgb;
+ let albedo=mix(s.albedo*vec3f(.911,.994,1.07),tone,.64)*mix(vec3f(1.),vec3f(.63,.665,.71),.72*wet);
+ return lit(s.point,fine,albedo,(.72+.23*max(0.,fine.z))*(.73+.27*mineral34.a),shade(s.point,n),.019+.030*wet);
 }
 struct Cloud {
  @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) tint:vec4f

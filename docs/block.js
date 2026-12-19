@@ -90,6 +90,13 @@ export function createBlock(cranes,rig){
    }
  }
  function debris(dt){
+   // Rebuild a conservative incoming index only on lots receiving many
+   // queries. Preserve the order of all contacting pairs across buildings.
+   for(const a of islands)a.p.crossWindow35(dt);
+   try{debrisPairs(dt)}
+   finally{for(const a of islands)a.p.crossWindow35(0)}
+ }
+ function debrisPairs(dt){
    for(const src of islands){
     const f=src.p.projectiles;
     if(!f.length||src.p.state.sleeping===src.p.state.broken)continue;
@@ -121,9 +128,19 @@ export function createBlock(cranes,rig){
    rig.setGround(earth.heights);contacts22.advance(n,cmd,ball);
    for(const a of islands){
     const p=a.p,s=p.state;
+    if(n&&p.grains&&(p.grains.length||p.fractureStats.queued)){
+      const t=islands[plan.lot].frame[a.i],u=rig.state.ball,v=rig.state.velocity;
+      // When driving between lots, the hoist moves in the current site
+      // frame. Resting shards retain the old building frame.
+      const site=plan.site,source=islands[plan.lot].world;
+      const f=site.x===source.x&&site.y===source.y&&Math.cos(site.yaw)===source.c&&Math.sin(site.yaw)===source.s&&
+        (site.z||0)===source.z?t:transform(site,plan.lots[a.i].site);
+      if(p.sampleHoist(f.x+f.c*u[0]-f.s*u[1],f.y+f.s*u[0]+f.c*u[1],f.z+u[2],
+        f.c*v[0]-f.s*v[1],f.s*v[0]+f.c*v[1],v[2]))a.incoming=true;
+    }
     if(a.rigWake22){a.rigWake22=false;a.incoming=true}
     const e=nearTool(a,earth.excavator),d=nearTool(a,earth.dozer);
-    if(!a.incoming&&!e&&!d&&!s.excavatorN&&!s.dozerN&&!s.pendingWaveJ&&!s.pendingSupports&&!p.events.length&&
+    if(!a.incoming&&!e&&!d&&!s.excavatorN&&!s.dozerN&&!s.pendingWaveJ&&!s.pendingSupports&&!p.events.length&&!p.fractureStats?.moving&&
       (!s.broken&&!s.fractureWorkJ||a.street&&s.broken===s.sleeping&&s.time-a.lastActive>1.5)){
       if(!a.idle)p.setTools(null,null);
       a.idle=true;continue

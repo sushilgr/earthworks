@@ -1,7 +1,7 @@
 import {createObserver25} from './observe25.js';
 import {panel16} from './panel16.js';
 import {packFrame} from './sensors15.js';
-const $=id=>document.getElementById(id),colors=[[148,183,199],[94,115,121],[195,173,132],[211,84,65],[155,134,169],[224,199,182],[250,187,59],[232,118,49],[120,140,203],[86,198,189],[172,206,93],[199,138,94],[178,163,146],[102,86,68]];
+const $=id=>document.getElementById(id),colors=[[148,183,199],[94,115,121],[195,173,132],[211,84,65],[155,134,169],[224,199,182],[250,187,59],[232,118,49],[120,140,203],[86,198,189],[172,206,93],[199,138,94],[178,163,146],[102,86,68],[203,115,74]];
 const set=(id,val)=>{if($(id).textContent!==val)$(id).textContent=val};
 const tiles21=new WeakMap();
 function thumbnails(p){

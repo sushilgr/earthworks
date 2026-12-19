@@ -3,7 +3,8 @@
  * Render one indexed CCW triangle list using matrices[uint(slot)].
  * All frames are right-handed, Z up. Matrices are column-major.
  */
-export const rigSlots7 = 160;
+import {hoseSlots,addHoses34,poseHoses34} from './flex34.js';
+export const rigSlots7 = 160; // original packed slots, extended after validation
 export async function loadRig7(machine) {
   if(machine!=='excavator'&&machine!=='dozer')throw Error('Unknown machine '+machine);
   const url=new URL('./'+machine+'.bin',import.meta.url);
@@ -64,7 +65,7 @@ export function decodeRig7(raw,machine) {
     }
   }
   if(k!==raw.byteLength)throw Error('Unexpected earthmoving payload length');
-  return Object.assign(createRigPose7(machine),{vertices,indices});
+  return Object.assign(createRigPose7(machine),machine==='excavator'?addHoses34(vertices,indices):{vertices,indices});
 }
 
 
@@ -80,16 +81,16 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const sin=Math.sin,cos=Math.cos;
 const zero=[0,0,0],up=[0,0,1],forward=[1,0,0],side=[0,1,0];
 const perimeter=7.2+.9*Math.PI,pitchM=perimeter/50,arc=Math.PI*.45;
-function pad(t){
+function pad(out,t){
  t%=perimeter;
  if(t<0)t+=perimeter;
- if(t<3.6)return [t-1.8,0];
+ if(t<3.6){out[0]=t-1.8;out[1]=0;return}
  t-=3.6;
- if(t<arc)return [1.8+.45*sin(t/.45),.45*(1-cos(t/.45))];
+ if(t<arc){out[0]=1.8+.45*sin(t/.45);out[1]=.45*(1-cos(t/.45));return}
  t-=arc;
- if(t<3.6)return [1.8-t,.9-.022*sin(2*Math.PI*t/3.6)**2];
+ if(t<3.6){out[0]=1.8-t;out[1]=.9-.022*sin(2*Math.PI*t/3.6)**2;return}
  t-=3.6;
- return [-1.8-.45*sin(t/.45),.45*(1+cos(t/.45))];
+ out[0]=-1.8-.45*sin(t/.45);out[1]=.45*(1+cos(t/.45));
 }
 const wheels=[[-1.8,.45,.45],[1.8,.45,.302],
  ...Array.from({length:8},(_,i)=>[-1.36+2.72*i/7,.245,.115]),[-.62,.672,.078],[.62,.672,.078]];
@@ -120,7 +121,7 @@ export function armPins7(q=restQ){
 
 export function createRigPose7(machine){
  if(machine!=='excavator'&&machine!=='dozer')throw Error('Unknown machine '+machine);
- const matrices=new Float32Array(16*rigSlots7),dozer=machine==='dozer';
+ const matrices=new Float32Array(16*(rigSlots7+(machine==='excavator'?hoseSlots:0))),dozer=machine==='dozer';
  function basis(i,x,y,z,p){
   const offset=i*16;
   for(let j=0;j<3;j++){
@@ -130,6 +131,22 @@ export function createRigPose7(machine){
   matrices[offset+15]=1;
  }
  for(let i=0;i<rigSlots7;i++)basis(i,forward,side,up,zero);
+ // Wheel and track frames are entirely below the slewing ring. Their
+ // double-precision inputs are also used for the bounds and both LiDARs.
+ // Write each matrix in place, with no per-link vector allocations.
+ const prev=new Float64Array(8).fill(NaN),a0=new Float64Array(2),a1=new Float64Array(2);
+ function carriage(X,Y,Z,P,slot,ux,uz,cx,cy,cz,roller){
+   const ax=X[0]*ux+Z[0]*uz,ay=X[1]*ux+Z[1]*uz,az=X[2]*ux+Z[2]*uz;
+   const dx=ay*Y[2]-az*Y[1],dy=az*Y[0]-ax*Y[2],dz=ax*Y[1]-ay*Y[0];
+   const n=16*slot,px=P[0]+cx*X[0]+cy*Y[0]+cz*Z[0],
+         py=P[1]+cx*X[1]+cy*Y[1]+cz*Z[1],pz=P[2]+cx*X[2]+cy*Y[2]+cz*Z[2];
+   matrices[n]=ax;matrices[n+1]=ay;matrices[n+2]=az;
+   matrices[n+4]=Y[0];matrices[n+5]=Y[1];matrices[n+6]=Y[2];
+   matrices[n+8]=dx;matrices[n+9]=dy;matrices[n+10]=dz;
+   matrices[n+12]=roller?px+ax*(-cx)+dx*(-cz):px;
+   matrices[n+13]=roller?py+ay*(-cx)+dy*(-cz):py;
+   matrices[n+14]=roller?pz+az*(-cx)+dz*(-cz):pz;
+ }
  function update({x=0,y=0,z=0,yaw=0,pitch=0,roll=0,slew=0,leftDistance=0,rightDistance=0,
                    q=restQ,pins,links,bucketKg=0,lift=.20,tilt=0}={}){
   const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch),cr=cos(roll),sr=sin(roll);
@@ -190,20 +207,24 @@ export function createRigPose7(machine){
     segment(25+i,mad(elbow,V,s*.1),mad(coupler,V,s*.1),V);
    }
    pin(27,rocker);pin(28,coupler);
+   poseHoses34(matrices,q[1]);
   }
+  if(Object.is(x,prev[0])&&Object.is(y,prev[1])&&Object.is(z,prev[2])&&
+     Object.is(yaw,prev[3])&&Object.is(pitch,prev[4])&&Object.is(roll,prev[5])&&
+     Object.is(leftDistance,prev[6])&&Object.is(rightDistance,prev[7]))return matrices;
+  prev[0]=x;prev[1]=y;prev[2]=z;prev[3]=yaw;prev[4]=pitch;prev[5]=roll;prev[6]=leftDistance;prev[7]=rightDistance;
   // Same belt arc, sag, mid-chord sampling and pitch as TrackLoop.cpp.
   for(let h=0;h<2;h++){
    const travel=h?rightDistance:leftDistance,side=h?1.20:-1.20;
    for(let i=0;i<12;i++){
-    const [cx,cz,r]=wheels[i],theta=-travel/r;
-    const ax=mad(mul(X,cos(theta)),Z,sin(theta)),az=cross(ax,Y);
-    basis(36+12*h+i,ax,Y,az,mad(mad(tr(cx,0,cz),ax,-cx),az,-cz));
+    const w=wheels[i],theta=-travel/w[2];
+    carriage(X,Y,Z,P,36+12*h+i,cos(theta),sin(theta),w[0],0,w[1],true)
    }
    for(let i=0;i<50;i++){
-    const t=(i+.5)*pitchM-travel,a=pad(t-.45*pitchM),b=pad(t+.45*pitchM);
-    const dx=b[0]-a[0],dz=b[1]-a[1],n=1/Math.sqrt(dx*dx+dz*dz);
-    const ax=mad(mul(X,n*dx),Z,n*dz);
-    basis(60+50*h+i,ax,Y,cross(ax,Y),tr((a[0]+b[0])*.5,side,(a[1]+b[1])*.5));
+    const t=(i+.5)*pitchM-travel;
+    pad(a0,t-.45*pitchM);pad(a1,t+.45*pitchM);
+    const dx=a1[0]-a0[0],dz=a1[1]-a0[1],n=1/Math.sqrt(dx*dx+dz*dz);
+    carriage(X,Y,Z,P,60+50*h+i,n*dx,n*dz,(a0[0]+a1[0])*.5,side,(a0[1]+a1[1])*.5,false)
    }
   }
   return matrices;

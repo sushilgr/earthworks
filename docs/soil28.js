@@ -1,5 +1,6 @@
 // Two hands on the same patch of ground. Only control inputs cross the
 // physics boundary. Camera, chapter titles and measures read solved states.
+import {lens34} from './strike28.js';
 export const plan28=Object.freeze({
  seed:1729,terrain:0,relief:100,clearance:0,fleet:0,haul:0,district:1,lot:1,
  look:'dappled',bloom:29
@@ -81,6 +82,6 @@ export function soil28(y){
      wedgePeakKg:round(wedgeKg),bladePeakKN:round(bladeN/1000),peakParticles:mpm,peakMassErrorKg:round(peakError),
      gpuPasses:e.gpuPasses,gpuFallbacks:e.gpuFallbacks,shot:shots[index()][1],done:y.clock>=finish}
  }
- return {command,pose:camera,report,crew:false,get done(){return y.clock>=finish},
+ return {command,pose:()=>[1,2,3,5].includes(index())?lens34(camera(),index()===1?.31:.184):camera(),report,crew:false,get done(){return y.clock>=finish},
   get shot(){return shots[index()][1]},get title(){return shots[index()][2]},get detail(){return detail()}}
 }

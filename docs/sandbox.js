@@ -3,12 +3,12 @@ import {seat20,manual20,resetSeats} from './cab20.js';
 import {controlsCab20} from './controls20.js';
 import {recorder} from './recorder15.js';
 import {makeRenderer} from './renderer.js';
-import {createPhysics} from './physics.js';
+import {createCity35} from './physics.js';
 import {createEarth} from './earth.js';
 import {createSoilBed} from './soil_bed.js';
 import {openingBed22} from './frames22.js';
 import {atlas} from "./atlas.js";
-import {lotCount,streetName,clearance,addresses,createYard,normalize,layout,machines,names,modes,materials,districts,clamp} from './world.js';
+import {lotCount,streetName,clearance,addresses,createYard,normalize,layout,ground,machines,names,modes,materials,districts,clamp} from './world.js';
 import {desk24} from './desk24.js';
 import {site25} from './site25.js';
 import {cameraRig} from './camera.js';
@@ -25,13 +25,13 @@ addEventListener('unhandledrejection',e=>fail(e.reason));addEventListener('error
 let noteTimer;
 function notify(msg){clearTimeout(noteTimer);txt('note',msg);$('note').classList.add('show');noteTimer=setTimeout(()=>$('note').classList.remove('show'),2700)}
 const params=new URLSearchParams(location.search),trial=params.has('benchmark');
-import {tour28,city28} from './tour28.js';
+import {tour28,city28,materialTour34} from './tour28.js';
 import {entry28} from './entry28.js';
 const feature=params.has('showcase'),tour=!feature&&params.has('tour'),lab=!feature&&!tour&&params.has('lab'),play=!lab&&!feature&&!tour&&params.has('play');
 if(tour)document.body.classList.add('show27','directed27');
 if(feature)document.body.classList.add('show27');
 const stress=trial&&params.has('pile');
-const fromURL=normalize(tour?city28:lab?{...city28,...Object.fromEntries(params),contract:1,fleet:1,clearance:1,haul:1}:play?{district:1,look:'dappled',...Object.fromEntries(params),contract:0}:feature?{contract:1,clearance:1,haul:1,fleet:1,lot:1,district:1,look:'dappled',weather:'fronts',front:1729}:stress?{terrain:3,floors0:3,floors1:3,floors2:3,bays0:3,bays1:3,bays2:3,material0:1,material1:1,material2:1}:Object.fromEntries(params));
+const fromURL=normalize(tour?materialTour34(params.get('wall')):lab?{...city28,...Object.fromEntries(params),contract:1,fleet:1,clearance:1,haul:1}:play?{district:1,look:'dappled',...Object.fromEntries(params),contract:0}:feature?{contract:1,clearance:1,haul:1,fleet:1,lot:1,district:1,look:'dappled',weather:'fronts',front:1729}:stress?{terrain:3,floors0:3,floors1:3,floors2:3,bays0:3,bays1:3,bays2:3,material0:1,material1:1,material2:1}:Object.fromEntries(params));
 let stressHits=0;
 function stressContact(){
  const tick=yard.clock;
@@ -43,12 +43,24 @@ function stressContact(){
    p.step(0)
  }
 }
-const r=await makeRenderer(canvas,fail,null,'sandbox',fromURL);
+const loadBinary35=async name=>{
+ const res=await fetch(new URL(name,import.meta.url));
+ if(!res.ok)throw Error('Simulator binary unavailable');
+ return res.arrayBuffer()
+};
+const [r,craneModule,earthBytes35]=await Promise.all([
+ makeRenderer(canvas,fail,null,'sandbox',fromURL,n=>{
+    if(!failed)txt('error',n<32?'Preparing surfaces · '+n+' of 32 layers':'Preparing materials and lighting…')
+ }),
+ loadBinary35('./physics.wasm?v=impact1').then(b=>WebAssembly.compile(b)),
+ loadBinary35('./earth.wasm?v=impact1')
+]);
 let ceiling20=params.has('study21')||params.get('quality')==='detail'?1:params.get('quality')==='light'?.72:.88;
 r.setScale(ceiling20);
-const craneModule=fetch(new URL('./physics.wasm',import.meta.url)).then(r=>r.arrayBuffer()).then(b=>WebAssembly.compile(b));
-const bed22=fromURL.perimeter&&fromURL.fleet?openingBed22(await createSoilBed(r.dev)):null;
-const [earth,[rig,...cranes]]=await Promise.all([createEarth(r.dev,bed22?{backend:bed22}:{}),craneModule.then(m=>Promise.all(Array.from({length:lotCount+1},()=>createPhysics(m,{rigOnly:true}))))]);
+// A short, bit-checked prefix also prevents a cold Metal readback
+// delaying the first visible arm pose after an idle menu or a restart.
+const bed22=openingBed22(await createSoilBed(r.dev));
+const [earth,[rig,...cranes]]=await Promise.all([createEarth(r.dev,{backend:bed22,bytes:earthBytes35}),createCity35(craneModule,lotCount)]);
 
 const yard=createYard(earth,cranes,rig),sound=makeSound(),motor=makeMotor();
 let dispatchEdge=false;
@@ -383,7 +395,7 @@ async function restore25(data){
  let previous;
  try{previous=shift.journal.snapshot()}catch(e){resetting=false;throw e}
  async function replay(d){
-   shift.journal?.dispose();await rec.reset();r.district(normalize(d.plan));yard.generate(d.plan);resetSeats(yard);
+   shift.journal?.dispose();await rec.reset();r.district(normalize(d.plan));yard.generate(d.plan);await r.prepare(yard);resetSeats(yard);
    orders.reset();shift.reset();
    await shift.journal.restore(d,{progress:f=>txt('loading','Restoring shift · '+Math.round(f*100)+'%')});
  }
@@ -403,7 +415,19 @@ async function regenerate(p,structure=false,initial=false){
  const seed=normalize(p),different=yard.plan&&(yard.plan.seed!==seed.seed||yard.plan.district!==seed.district);
  if(!initial&&different){txt('loading','Building '+districts[seed.district]+'…');$('boot').classList.remove('gone');await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))}
  if(structure){const same=p.lot===yard.plan.lot;if(yard.queue25){if(!yard.queue25.structure(seed)){resetting=false;notify(yard.queue25.reason);return}}else yard.structure(p);if(!same&&yard.active===2)camera.view(camera.index)}
- else{if(!initial&&!trial&&!feature)await shift?.journal?.flush();shift?.journal?.dispose();await rec.reset();bed22?.begin();r.district(seed);yard.generate(p);resetSeats(yard);drawAt=0;acc=0}
+ else{if(!initial&&!trial&&!feature)await shift?.journal?.flush();shift?.journal?.dispose();await rec.reset();await earth.drain34();
+   for(const key in earth.timing34)earth.timing34[key]=0;
+   bed22.begin();r.district(seed);
+   // The chapter cut has its own cover. Give the compositor a turn
+   // between bed preparation, world reset and the new camera submission.
+   if(film?.transition){
+     const surface=ground(seed);
+     await new Promise(requestAnimationFrame);
+     yard.generate(p,surface);
+     await new Promise(requestAnimationFrame)
+   }else yard.generate(p);
+   resetSeats(yard);drawAt=0;acc=0}
+ await r.prepare(yard);
  if(!structure)orders?.reset();
  if(!trial&&!initial&&!feature)history.replaceState(null,'',address(p));
  crew(false);pause(!!yard.field23);if(!structure){choose(initial?2:yard.active,false);if(seed.haul)camera.view(5);shift?.reset()}
@@ -522,7 +546,7 @@ if(trial){
  $('cycle').disabled=true;$('auto19').disabled=true;
 }
 function startTrial(t){
- r.shadows.reset();sample={timing:frameLog21(),draws:0,lastClock:0,presents:[],lastPresent:t,start:t,frames:[],cost:[],sizes:new Set(),outliers:[],peak:0,lag:[],mass:0,tri:0,hidden:false};then=t;acc=0;if(yard.order24)pause(false);else crew(true);then=t;
+ r.shadows.reset();sample={timing:frameLog21(),draws:0,lastClock:0,presents:[],lastPresent:t,lastSubmit:0,submissions:[],start:t,frames:[],cost:[],sizes:new Set(),outliers:[],peak:0,lag:[],mass:0,tri:0,hidden:false};then=t;acc=0;if(yard.order24)pause(false);else crew(true);then=t;
 }
 function summarize(list){
  const a=list.slice().sort((a,b)=>a-b),q=p=>+(a[Math.max(0,Math.ceil(a.length*p)-1)]||0).toFixed(3);
@@ -534,7 +558,8 @@ async function finishTrial(t){
  const e=earth.excavator,d=earth.dozer,c=yard.stats;
  await rec.stop();
  await rec.drain();
- const result={openingBed22:bed22?{...bed22.stats}:null,transfer22:{...r.transfer22},timing21:{gpuShadow:{...r.shadows.stats},presentBuckets:a.timing.buckets,drawMs:summarize(a.timing.draw),hudMs:summarize(a.timing.hud),worst:a.timing.stalls},renderCeiling:ceiling20,cabTriangles:r.cabTriangles,terrain20:yard.truck.road?.fines?.dirt?.audit(),cab19:camera.index>=10?cabUnit():null,rubble19:yard.truck.road?.fines?.audit(),tires19:yard.truck.enabled?[yard.truck.tractionReport(),yard.truck2.tractionReport?.()]:null,calibration:yard.fleet.enabled?{look:yard.plan.look,bloom:yard.plan.bloom,profile:yard.plan.scan,detector:yard.plan.detector,dynamics:[yard.truck.dynamicsReport(),yard.truck2.dynamicsReport()]}:null,fleet:yard.fleet.enabled?yard.fleet.report():null,sensors:{...r.sensors.stats},shift:yard.truck.enabled?{estimates:yard.log.predictions,loads:yard.cycle?.loads,done:yard.cycle?.done||false,road:{...yard.truck.road.stats},balance:yard.truck.road.audit(),samples:yard.log.length}:null,technique:'Pier 27',version:'27.0',showcase:film?.report(),shift25:shift?.report(),order24:yard.order24?.snapshot(),jobs24:yard.order24?.jobs,events24:yard.order24?.export().events,field23:yard.field23?.snapshot(),events23:yard.field23?.events,lidar:rec.report(),water:yard.runoff?.audit(),weather:yard.weather?.events,policy:yard.fleet.policy?.report?.(),sceneDraws:a.draws,simulatedFrames:a.presents.length,simulation_fps:1000*a.presents.length/(t-a.start),present_ms:summarize(a.presents),gapsOver34:a.presents.filter(x=>x>34).length,gapsOver50:a.presents.filter(x=>x>50).length,stress,stressHits,freight:{...yard.cargo.stats},landings:yard.cargo.landings,trips:yard.truck.trips,truckPhase:yard.truck.phase,tripM:yard.truck.distance,rubble:{...yard.rubble.stats},dust:{...r.dust},overloadFailures:c.overloadFailures,gravityWorkJ:c.gravityWorkJ,travel_m:yard.drive.distance,fixtures:{...yard.furniture.stats},breaches:c.breached,affected:c.damaged,ball_impacts:rig.state.impacts,lots:cranes.map(({state:s})=>({count:s.count,broken:s.broken,sleeping:s.sleeping,impacts:s.impacts,impact_kj:s.peakImpactJ/1000})),crossHits:c.crossHits,crossImpulse:c.crossImpulse,crossPeakNs:c.crossPeakNs,crossHardHits:c.crossHardHits,sleeping:c.sleeping,plan:fromURL,end_lot:yard.plan.lot,extended:params.has("extended"),adapter:r.info,canvas:[canvas.width,canvas.height],scales:[...a.sizes],msaa:4,frames:a.frames.length,time_s:(t-a.start)/1000,simulation_s:yard.clock/240,avg_fps:1000*a.frames.length/(t-a.start),frame_ms:summarize(a.frames),step_ms:summarize(a.cost),pending_ticks:summarize(a.lag),outliers:a.outliers,over25:a.frames.filter(t=>t>25).length,over50:a.frames.filter(t=>t>50).length,hidden:a.hidden,triangles:a.tri,scenery:r.culled,backend:e.backend,gpu_batches:e.gpuPasses,fallbacks:e.gpuFallbacks,peak_points:a.peak,mass_error_kg:a.mass,delivered_kg:e.placedKg,pushed_kg:d.pushedKg,crest_drop_m:d.ridgeDrop,impacts:c.impacts,broken:c.broken,bodies:c.count,tool_contacts:c.toolHits,rubble_contacts:c.rubblePushes,coarse_kg:e.bypassedKg};
+ await earth.drain34();
+ const result={bedTiming34:{...earth.timing34},openingBed22:{...bed22.stats},transfer22:{...r.transfer22},timing21:{fractureStreams:{...r.seams},gpuShadow:{...r.shadows.stats},presentBuckets:a.timing.buckets,drawMs:summarize(a.timing.draw),hudMs:summarize(a.timing.hud),worst:a.timing.stalls},renderCeiling:ceiling20,cabTriangles:r.cabTriangles,terrain20:yard.truck.road?.fines?.dirt?.audit(),cab19:camera.index>=10?cabUnit():null,rubble19:yard.truck.road?.fines?.audit(),tires19:yard.truck.enabled?[yard.truck.tractionReport(),yard.truck2.tractionReport?.()]:null,calibration:yard.fleet.enabled?{look:yard.plan.look,bloom:yard.plan.bloom,profile:yard.plan.scan,detector:yard.plan.detector,dynamics:[yard.truck.dynamicsReport(),yard.truck2.dynamicsReport()]}:null,fleet:yard.fleet.enabled?yard.fleet.report():null,sensors:{...r.sensors.stats},shift:yard.truck.enabled?{estimates:yard.log.predictions,loads:yard.cycle?.loads,done:yard.cycle?.done||false,road:{...yard.truck.road.stats},balance:yard.truck.road.audit(),samples:yard.log.length}:null,technique:'Earthworks',version:'35.0',submission_ms:summarize(a.submissions),submissionGapsOver34:a.submissions.filter(x=>x>34).length,showcase:film?.report(),shift25:shift?.report(),order24:yard.order24?.snapshot(),jobs24:yard.order24?.jobs,events24:yard.order24?.export().events,field23:yard.field23?.snapshot(),events23:yard.field23?.events,lidar:rec.report(),water:yard.runoff?.audit(),weather:yard.weather?.events,policy:yard.fleet.policy?.report?.(),sceneDraws:a.draws,simulatedFrames:a.presents.length,simulation_fps:1000*a.presents.length/(t-a.start),present_ms:summarize(a.presents),gapsOver34:a.presents.filter(x=>x>34).length,gapsOver50:a.presents.filter(x=>x>50).length,stress,stressHits,freight:{...yard.cargo.stats},landings:yard.cargo.landings,trips:yard.truck.trips,truckPhase:yard.truck.phase,tripM:yard.truck.distance,rubble:{...yard.rubble.stats},dust:{...r.dust},overloadFailures:c.overloadFailures,gravityWorkJ:c.gravityWorkJ,travel_m:yard.drive.distance,fixtures:{...yard.furniture.stats},breaches:c.breached,affected:c.damaged,ball_impacts:rig.state.impacts,lots:cranes.map(({state:s})=>({count:s.count,broken:s.broken,sleeping:s.sleeping,impacts:s.impacts,impact_kj:s.peakImpactJ/1000})),crossHits:c.crossHits,crossImpulse:c.crossImpulse,crossPeakNs:c.crossPeakNs,crossHardHits:c.crossHardHits,sleeping:c.sleeping,plan:fromURL,end_lot:yard.plan.lot,extended:params.has("extended"),adapter:r.info,canvas:[canvas.width,canvas.height],scales:[...a.sizes],msaa:4,frames:a.frames.length,time_s:(t-a.start)/1000,simulation_s:yard.clock/240,avg_fps:1000*a.frames.length/(t-a.start),frame_ms:summarize(a.frames),step_ms:summarize(a.cost),pending_ticks:summarize(a.lag),outliers:a.outliers,over25:a.frames.filter(t=>t>25).length,over50:a.frames.filter(t=>t>50).length,hidden:a.hidden,triangles:a.tri,scenery:r.culled,backend:e.backend,gpu_batches:e.gpuPasses,fallbacks:e.gpuFallbacks,peak_points:a.peak,mass_error_kg:a.mass,delivered_kg:e.placedKg,pushed_kg:d.pushedKg,crest_drop_m:d.ridgeDrop,impacts:c.impacts,broken:c.broken,bodies:c.count,tool_contacts:c.toolHits,rubble_contacts:c.rubblePushes,coarse_kg:e.bypassedKg};
  $('timing').innerHTML='<p><strong>'+result.simulation_fps.toFixed(1)+' FPS</strong> &nbsp; · &nbsp; p99 '+fmt(result.present_ms.p99)+' ms</p><p>'+result.simulation_s+' seconds · '+result.simulatedFrames.toLocaleString()+' updates · '+result.canvas.join(' × ')+'</p><p>'+e.gpuPasses+' GPU soil batches · '+e.gpuFallbacks+' fallbacks<br>'+kg(e.placedKg)+' kg placed · '+fmt(d.pushedKg/1000)+' t pushed<br>'+c.broken+' pieces released · '+c.rubblePushes+' rubble contacts<br>'+result.fixtures.broken+' fixtures down · '+result.fixtures.moving+' pieces moving<br>'+kg(result.rubble.dumpedKg)+' kg dumped · '+kg(result.rubble.dozedKg)+' kg dozed'+(yard.truck.enabled?'<br>'+kg(result.freight.loadedKg)+' kg loaded · '+kg(result.freight.deliveredKg)+' kg delivered<br>'+kg(result.freight.storedKg)+' kg in bunker · '+(result.fleet?result.fleet.trucks.reduce((s,v)=>s+v.trips,0):result.trips)+' trips':stress?'<br>'+stressHits+' simultaneous test contacts · '+c.sleeping+' at rest':'')+'</p>';
  if(result.fleet&&!yard.plan.perimeter){
    const n=result.fleet.navigation;
@@ -547,12 +572,16 @@ async function finishTrial(t){
  if(result.order24)$('timing').innerHTML='<p><strong>'+result.simulation_fps.toFixed(2)+' FPS</strong> · p99 '+fmt(result.present_ms.p99)+' ms</p><p>'+result.order24.phase+' · '+result.order24.creditedKg+' kg verified · '+result.order24.interventions+' takeover</p>';
  if(result.shift25)$('timing').innerHTML='<p><strong>'+result.simulation_fps.toFixed(2)+' FPS</strong> · p99 '+fmt(result.present_ms.p99)+' ms</p><p>'+result.shift25.queue.completed+' jobs verified · '+(result.shift25.surveys?.cycles||0)+' surveys · '+result.shift25.queue.points+' points</p>';
  if(result.field23)$('timing').innerHTML='<p><strong>'+result.simulation_fps.toFixed(2)+' FPS</strong> · p99 '+fmt(result.present_ms.p99)+' ms</p><p>'+result.field23.orders+' streets · '+result.field23.storedKg+' kg delivered · '+result.field23.seconds+' s</p>';
- $('export').onclick=()=>download(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}),'Pier-23-'+yard.plan.seed+'.json');
+ const note=document.createElement('p');
+ note.textContent=result.hidden?'Tab left the foreground. Run again for comparable timing.':
+   'Longest interval '+result.present_ms.max.toFixed(1)+' ms · '+result.gapsOver34+' over 34 ms';
+ $('timing').append(note);
+ $('export').onclick=()=>download(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}),'Earthworks-'+yard.plan.seed+'.json');
  $('bench').onclose=()=>location.replace(address(yard.plan));$('bench').showModal()
 }
 import {presentation21,frameLog21} from './pacing21.js';
-import {motionClock as makeDisplayClock} from './motionClock.js';
-const frameTicks=makeDisplayClock(),present21=presentation21();
+import {motionClock as makeDisplayClock,recoverySlot35} from './motionClock.js';
+const frameTicks=makeDisplayClock(),present21=presentation21(),batch35=recoverySlot35();
 let hudWork21=0;
 let motionCount=0,motionClock=-1,frames=0,elapsed=0,low=0,high=0,probe=0,latency=0;
 const endTick=(feature?175:fromURL.contract?(params.has('extended26')?195:125):fromURL.cleanup?310:stress?15:fromURL.fleet?(params.has('quick')?8:fromURL.perimeter?100:235):fromURL.haul?98:params.has('extended')?48:fromURL.clearance===2?29:fromURL.clearance===1?28:fromURL.lot>=3?23:28)*240;
@@ -568,7 +597,9 @@ function loop(t){
  if(trial&&!sample&&t>=warm)startTrial(t);
  const dt=then?t-then:0;then=t;
  // Keep the wheel, blade, cab and automated paths on the same display cadence.
- const fixed=stress||!!yard.truck.enabled||!trial;
+ // Match the production 4-tick loop for every normal benchmark. An
+ // explicit diagnostic can still exercise the variable submit path.
+ const fixed=stress||!!yard.truck.enabled||!trial||!params.has('uncapped');
  let slot21=!fixed;
  const active=!paused&&!resetting&&!camera.editing&&(!yard.field23||yard.crew&&!yard.field23.done&&!yard.field23.fault)&&(!trial||!!sample);
  if(active){
@@ -577,8 +608,9 @@ function loop(t){
    const seedStep=dt===0&&yard.clock===0&&fixed&&!working&&!slow;
    acc=Math.min(60,acc+(seedStep?4:0)+frameTicks(dt,fixed)*(film?.rate?.()??(slow?.25:1)));
    slot21=slot21||acc>=3.99999;
-   if(!working&&acc>=(fixed?3.99999:.999999)&&(!sample||!trialEnded20())){
-     let n=Math.min(12,Math.floor((acc+.00001)/(fixed?4:1))*(fixed?4:1));if(sample)n=Math.min(n,endTick-yard.clock);
+   const due35=batch35(t,dt,working?0:acc,fixed);
+   if(due35&&(!sample||!trialEnded20())){
+     let n=due35;if(sample)n=Math.min(n,endTick-yard.clock);
      // Stop catch-up batches exactly at the next exposure, so two or
      // three physics steps cannot move the camera past an intended tick.
      if((yard.field23||yard.order24)&&r.sensors.active&&n>4){
@@ -588,6 +620,10 @@ function loop(t){
      // Preserve 60 Hz contact boundaries even on a 30 Hz display.
      // A delayed frame may require two or three complete physics updates.
      async function advance(){
+       // On a dense collapse, return the already submitted frame to the
+       // compositor before solving the next one. Keep the captured inputs
+       // and fixed timestep. The working flag prevents concurrent updates.
+       if(fixed&&yard.stats.broken-yard.stats.sleeping>500&&globalThis.scheduler?.yield)await globalThis.scheduler.yield();
        if(!fixed)return yard.tick(n,cmd);
        let inputs;
        for(let i=0;i<n;i+=4){
@@ -621,6 +657,11 @@ function loop(t){
    const startDraw=performance.now(),captureDue=r.sensors.due(yard.clock);
    redraw();audit27?.(t,paused);
    if(sample&&sample.lastClock!==yard.clock){
+     // Times for distinct solved poses only. Keep CPU submission intervals
+     // separate from the browser animation timestamps. Neither measures scan-out.
+     const submitted=submit21[8];
+     if(sample.lastSubmit)sample.submissions.push(submitted-sample.lastSubmit);
+     sample.lastSubmit=submitted;
      const gap=t-sample.lastPresent;sample.presents.push(gap);sample.lastPresent=t;sample.lastClock=yard.clock;
      sample.timing.mark(gap,yard.clock,performance.now()-startDraw,hudWork21,!!working,captureDue,yard.stats.broken,submit21);hudWork21=0
    }
@@ -651,12 +692,42 @@ function loop(t){
 // Run the first fracture, wheel and cab paths while the loading screen is up.
 // No logging to disk, sensor callbacks, live dispatch edits or retained cargo.
 async function warm20(){
- if(!fromURL.haul||!fromURL.fleet)return;
- r.district(fromURL);yard.generate(fromURL);resetSeats(yard);yard.crew=true;
+ const progress=(n,total)=>{if(!failed)txt('error',n<total?'Fitting facades · '+n+' of '+total+' buildings':'Checking machine controls, contacts and terrain…')};
+ if(!fromURL.haul||!fromURL.fleet){
+   // Exercise the real solver, chip shapes and sparse pipeline under
+   // the loading cover. The site is regenerated below before first use.
+   // Nothing passes to recording, saved shifts or the player's score.
+   r.district(fromURL);yard.generate(fromURL);await r.prepare(yard,progress);resetSeats(yard);
+   const warmWalls=Array.from(new Set([fromURL.lot,0,1,2]),i=>cranes[i]);
+   function loadContact(index){
+     for(const b of warmWalls){
+       const box=b.bounds,x=.5*(box.min[0]+box.max[0]);
+       b.collide(x+(index?1.17:0),box.min[1]-.32,1.43+index*1.55,0,8,0,.65,2900,true);b.step(0)
+     }
+   }
+   loadContact(0);
+   // Prepare the automated linkage and the GPU readback path too.
+   // Let the device finish submissions between the first moving passes.
+   const crewWarm=!fromURL.perimeter&&!fromURL.haul&&!fromURL.cleanup;
+   const count=crewWarm?82:38;
+   for(let k=0;k<count;k++){
+     if(k===27)loadContact(1);
+     await yard.tick(4,{},crewWarm&&k>=16);
+     if(k===0||k===5||k===23||k===29||k===45||k===count-1){
+       r.draw(yard,yard.plan,camera.pose(),1/60);
+       if(k===5||k===23)await r.done()
+     }
+   }
+   await r.done();return
+ }
+ r.district(fromURL);yard.generate(fromURL);await r.prepare(yard,progress);resetSeats(yard);yard.crew=true;
  const paint=async i=>{camera.view(i);r.draw(yard,yard.plan,camera.pose(),0);await r.done()};
  // Prepare both range workers and exercise repeated moving mirror and
  // shadow passes on a disposable site. No camera or scan is saved.
  rec.live(yard);
+ // Prime an actual offscreen exposure and decoder without registering
+ // any live metadata, scanner, labels or user recording as an observation.
+ r.sensors.start({hz:5});
  await paint(5);
  if(fromURL.contract){orders.reset();yard.crew=false;shift.reset();yard.order24.strike()}
  for(let frame=0;frame<(fromURL.contract?386:184);frame++){
@@ -672,9 +743,11 @@ async function warm20(){
      if(frame%48===3)await r.done()
    }
  }
+ await r.sensors.endWarmup35();
  await rec.drain();stressHits=0;yard.crew=false;camera.view(0)
 }
-sounds();yard.restoring25=true;await warm20();yard.restoring25=false;await regenerate(fromURL,false,true);
+if(!failed)txt('error','Checking machine controls, contacts and terrain…');
+sounds();yard.restoring25=true;await warm20();yard.restoring25=false;earth.readbackBudgetMs=10;await regenerate(fromURL,false,true);
 if(play||lab||tour)entry28({y:yard,lab,notify,refresh(){dirty=true;hud()}});
 if(tour){
  const qa28=null;

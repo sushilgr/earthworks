@@ -185,6 +185,7 @@ export function lidarSnapshot16(y,unit='B',profile='field'){
    recovery?.state==='verifying'&&recovery.rescans>=5&&!recovery.requested&&!t.sweeper21?.active;
  return {tick:y.clock,spalls23,inspect21:!y.field23&&inspect21,blade21:tool?.active?{...tool}:null,unit,profile,rear19,vehicleId:cal.vehicleId,worldFromSensor,extinction,origin,yaw:t.yaw,pitch:t.pitch,roll:t.bodyRoll,truck2,truck,surface,parts,
   plan:{seed,district,lots:lots.map(l=>({...l,site:{...l.site}})),site:{...site}},
+  flakes34:y.cranes.map(p=>p.grains?.length?p.grains.slice():null),
   bodies:y.cranes.map((p,i)=>lots[i].street&&!p.state.broken?null:p.bodies.slice()),
   excavator:scalar(y.earth.excavator,rig),dozer:scalar(y.earth.dozer,rig),
   crane:scalar(y.crane.state,'slew angle tip ball cable trackLeft trackRight carrierPitch carrierRoll'),
@@ -196,13 +197,16 @@ export function createLidar16(unit='B',options={}){
  if(unit&&typeof unit==='object'){options=unit;unit=options.unit??'B'}
  const calibration=scannerCalibration17(unit,options.profile);
  let latest=null,sequence=0,previous=null,epoch=0,local=null,worker=null;
- const pending=new Map(),stats={requested:0,completed:0,errors:0,inFlight:0,lastMs:0,lastTick:-1,lastPoints:0};
- function finish(k,scan,error){
+ const pending=new Map(),stats={requested:0,completed:0,errors:0,inFlight:0,lastMs:0,lastTick:-1,lastPoints:0,nativeScans:0,meanMs:0,maxMs:0};
+ function finish(k,scan,error,native=false){
   const req=pending.get(k);if(!req)return;
   pending.delete(k);stats.inFlight=pending.size;
   if(error){stats.errors++;stats.lastError=String(error);req.reject(Error(error));return}
   if(req.epoch===epoch&&(!latest||latest.tick<=scan.tick)){
-   latest=ranges(scan);stats.completed++;stats.lastMs=scan.computeMs;stats.lastTick=scan.tick;stats.lastPoints=scan.count
+   latest=ranges(scan);stats.completed++;stats.lastMs=scan.computeMs;stats.lastTick=scan.tick;stats.lastPoints=scan.count;
+   if(native)stats.nativeScans++;
+   stats.meanMs+=(scan.computeMs-stats.meanMs)/stats.completed;
+   stats.maxMs=Math.max(stats.maxMs,scan.computeMs)
   }else ranges(scan);
   req.resolve(scan)
  }
@@ -211,8 +215,8 @@ export function createLidar16(unit='B',options={}){
   if(typeof Worker==='undefined'||options.local){
    local=import('./lidar16-ray.js').then(m=>m.makeRaycaster16(options));return
   }
-  worker=new Worker(new URL('./lidar16-worker.js',import.meta.url),{type:'module'});
-  worker.onmessage=({data:{k,scan,error}})=>finish(k,scan,error);
+  worker=new Worker(new URL('./lidar16-worker.js?v=impact1',import.meta.url),{type:'module'});
+  worker.onmessage=({data:{k,scan,error,native}})=>finish(k,scan,error,native);
   worker.onerror=e=>{
    e.preventDefault();for(const k of pending.keys())finish(k,null,e.message||'LiDAR worker failed');
    worker?.terminate();worker=null
@@ -226,11 +230,14 @@ export function createLidar16(unit='B',options={}){
    start();
    pending.set(k,{resolve,reject,epoch});stats.requested++;stats.inFlight=pending.size;
    if(worker)try{
-    const arrays=[frame.truck,frame.truck2,frame.parts,frame.surface,...frame.bodies.filter(Boolean)];
+    const arrays=[frame.truck,frame.truck2,frame.parts,frame.surface,...frame.bodies.filter(Boolean),...frame.flakes34.filter(Boolean)];
     if(frame.spalls23)arrays.push(frame.spalls23);
     worker.postMessage({k,frame},arrays.map(a=>a.buffer))
    }catch(e){finish(k,null,e)}
-   else local.then(cast=>cast(frame)).then(scan=>finish(k,scan),e=>finish(k,null,e))
+   else local.then(cast=>{
+     const prior=cast.rangeStats?.exposures,scan=cast(frame);
+     finish(k,scan,null,cast.rangeStats?.exposures!==prior)
+   }).catch(e=>finish(k,null,e))
   });
   previous={tick:y.clock,plan:y.plan,revision,fieldRev,promise};
   const req=pending.get(k);if(req)req.promise=promise;
@@ -239,7 +246,7 @@ export function createLidar16(unit='B',options={}){
  function reset(){
   epoch++;latest=previous=null;
   for(const req of pending.values())req.resolve(null);pending.clear();
-  Object.assign(stats,{requested:0,completed:0,errors:0,inFlight:0,lastMs:0,lastTick:-1,lastPoints:0,lastError:''})
+  Object.assign(stats,{requested:0,completed:0,errors:0,inFlight:0,lastMs:0,lastTick:-1,lastPoints:0,lastError:'',nativeScans:0,meanMs:0,maxMs:0})
  }
  return {capture,unit,calibration,get latest(){return latest},stats,reset,drain:()=>Promise.all([...pending.values()].map(r=>r.promise)),
   dispose(){reset();worker?.terminate();worker=local=null}}

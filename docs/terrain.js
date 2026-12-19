@@ -409,9 +409,9 @@ function trackWriter(q,texture,prints,stats){
 }
 
 export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',worksite){
- const response=await fetch(new URL('./terrain.wgsl',import.meta.url));
+ const response=await fetch(new URL('./terrain.wgsl?v=impact1',import.meta.url));
  if(!response.ok)throw Error('Missing terrain shader');
- const module=dev.createShaderModule({label:'Earthworks • deformable ground',code:(await response.text())+'\n'+(wet||await (await fetch(new URL('./wet16.wgsl',import.meta.url))).text())});
+ const module=dev.createShaderModule({label:'Earthworks • deformable ground',code:(await response.text())+'\n'+(wet||await (await fetch(new URL('./wet16.wgsl?v=impact1',import.meta.url))).text())});
  const messages=(await module.getCompilationInfo()).messages.filter(v=>v.type==='error');
  if(messages.length)throw Error(messages.map(v=>v.lineNum+' '+v.message).join(' '));
  const S=GPUShaderStage,B=GPUBufferUsage,T=GPUTextureUsage,q=dev.queue;

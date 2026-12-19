@@ -1,7 +1,8 @@
 // Static edition. A shift stays in this browser for this site.
 export const browserSaves=true;
 export function browserSlot(path='',body){
- const prefix='earthworks/public/'+location.pathname.replace(/[^/]*$/,'')+'/',read=key=>JSON.parse(localStorage.getItem(prefix+key)||'null');
+ // Preserve the published alpha’s saves. These replays need the same solver.
+ const prefix='earthworks/rbd34/'+location.pathname.replace(/[^/]*$/,'')+'/',read=key=>JSON.parse(localStorage.getItem(prefix+key)||'null');
  const slot=path.slice(1);
  if(slot&&!['manual','auto','backup'].includes(slot))throw Error('Unknown shift');
  const describe=v=>v&&({time:v.time,tick:v.tick,summary:v.summary});
