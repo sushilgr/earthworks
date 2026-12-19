@@ -6,7 +6,11 @@ export function materialTour34(name){
  const material=Math.max(0,wallNames.indexOf(name));
  return {...city28,material,material1:material}
 }
-export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finished}){
+export function terrainTour37(name){
+ const {material,material1}=materialTour34(name);
+ return {...plan28,material,material1}
+}
+export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finished,soilOnly=false}){
  const wrap=document.createElement('section');
  wrap.id='tour28';wrap.setAttribute('aria-label','Live Playground tour');
  wrap.innerHTML=`<div class="top"><a href="./start.html" aria-label="Earthworks main menu"><i></i>Earthworks</a><span>Playground &nbsp; / &nbsp; Live tour</span><button data-act="inspect" aria-expanded="false" aria-controls="physics34" title="Show the physics for this shot · I">Physics</button><button data-act="sound">Sound on</button><a href="./start.html">Exit</a></div>
@@ -18,7 +22,8 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
  <div class="meter"><b></b></div><div class="curtain"></div>`;
  document.body.append(wrap);
  const el=s=>wrap.querySelector(s),btn=k=>el('[data-act="'+k+'"]');
- let slow=false,state='ready',dirt=null,visible=true,wants=true,changing=false,result=null,broken=0;
+ let slow=false,state=soilOnly?'soil':'ready',dirt=soilOnly?soil28(y):null;
+ let visible=true,wants=!soilOnly,changing=false,result=null,broken=0;
  const put=(n,v)=>{if(n.textContent!==v)n.textContent=v};
  const buttons=Array.from(wrap.querySelectorAll('button'));
  const active=()=>state==='soil'||state==='city';
@@ -85,18 +90,18 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
    gauges();
    const t=y.clock/240,s=state,done=s==='done',ready=s==='ready',live=active(),stop=live&&paused();
    if(wrap.dataset.state!==s){wrap.dataset.state=s;
-     choices.hidden=!ready&&!done;syncWall();
+     choices.hidden=soilOnly||(!ready&&!done);syncWall();
      btn('speed').hidden=!live;btn('play').hidden=ready;btn('pause').hidden=!live;btn('start').hidden=!ready;btn('next').hidden=s==='soil';
-     put(btn('next'),done?'Replay tour':ready?'Skip to terrain':'Earthmoving →');
+     put(btn('next'),soilOnly?'Replay earthmoving':done?'Replay tour':ready?'Skip to terrain':'Earthmoving →');
      put(btn('play'),done?'Play this site':'Take control')
    }
    btn('speed').setAttribute('aria-pressed',String(slow));put(btn('speed'),slow?'Normal speed':'Slow motion');put(btn('pause'),stop?'Resume':'Pause');put(btn('sound'),wants?'Sound on':'Sound off');
    btn('sound').setAttribute('aria-pressed',String(wants));
-   const chapter=dirt?'02   /   Earthmoving':'01   /   Demolition';
+   const chapter=soilOnly?'Earthmoving   /   22 seconds':dirt?'02   /   Earthmoving':'01   /   Demolition';
    put(el('small'),ready?'Two sites   /   About 35 seconds':done?'Tour complete':chapter+(stop?'   ·   Paused':''));
    put(el('h1'),ready?'Move a city block':done?'The site is yours':dirt?dirt.title:selected==='brick'&&t>=7.25?(t<9.6?'Follow the falling floors':'Watch the dust roll out'):t<3.27?'Draw the wrecking ball':t<5.92?'Strike the wall':t<8.65?'Line up a second swing':t<10.55?'Strike the pier':'Follow the collapse');
-   put(el('p'),ready?titles[selected]+' Then dig and grade the site. Take control at any time.':done?broken+' fragments released   ·   '+result.cutVolumeM3.toFixed(2)+' m³ of terrain reshaped':dirt?dirt.detail+(slow?'   ·   Half speed':''):t<3.27?'Crane   /   Front Street':y.stats.broken+' fragments released'+(rate()<1?'   ·   Half speed':''));
-   el('.meter b').style.transform='scaleX('+(done?1:(dirt?12+t:t)/34)+')'
+   put(el('p'),ready?titles[selected]+' Then dig and grade the site. Take control at any time.':done?(dirt&&!broken?Math.round(result.peakLoadKg).toLocaleString('en-US')+' kg peak bucket load':broken+' fragments released')+'   ·   '+result.cutVolumeM3.toFixed(2)+' m³ of terrain reshaped':dirt?dirt.detail+(slow?'   ·   Half speed':''):t<3.27?'Crane   /   Front Street':y.stats.broken+' fragments released'+(rate()<1?'   ·   Half speed':''));
+   el('.meter b').style.transform='scaleX('+(done?1:soilOnly?t/22:(dirt?12+t:t)/34)+')'
  }
  function rate(){return visible&&active()&&slow?.5:1}
  function pose(){if(!visible)return null;return dirt?dirt.pose():state==='ready'?{eye:[18.2,-16.3,9.2],aim:[-4,6.2,3.51],fov:.35}:shot28(y)}
@@ -110,8 +115,7 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
    state='change';dirt=null;result=null;peak=null;seen=window34=0;
    // Use the chosen construction on the second pad too. A fresh world
    // resets every body and contact while preserving immutable wall meshes.
-   const wall=materialTour34(selected);
-   await reset(toSoil?{...plan28,material:wall.material,material1:wall.material1}:wall);
+   await reset(toSoil?terrainTour37(selected):materialTour34(selected));
    if(toSoil)dirt=soil28(y);else broken=0;
    state=toSoil?'soil':'city';changing=false;buttons.forEach(b=>b.disabled=false);
    pause(false);refresh();wrap.classList.remove('cut')
@@ -131,7 +135,7 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
    if(wallNames.includes(a)){void chooseWall(a);return}
    if(a==='start'&&state==='ready'){state='city';void audio();pause(false)}
    if(a==='sound'){wants=!wants;if(state!=='ready')void audio()}
-   if(a==='next'){if(state==='ready')void audio();void chapter(state!=='done')}
+   if(a==='next'){if(state==='ready')void audio();void chapter(soilOnly||state!=='done')}
    if(a==='inspect')inspect=!inspect;
    if(a==='speed'&&active())slow=!slow;
    if(a==='pause'&&active())pause(!paused());

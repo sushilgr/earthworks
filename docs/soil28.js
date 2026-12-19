@@ -8,9 +8,9 @@ export const plan28=Object.freeze({
 const finish=22*240,bladeAt=12.7*240,backAt=19.9*240;
 const shots=[
  [0,'reach','Reach across the ridge'],
- [2.30,'cut','Cut into the bank'],
+ [2.30,'cut','Watch the soil break around the teeth'],
  [5.45,'lift','Carry the load'],
- [9.30,'pour','Build the next pile'],
+ [9.30,'pour','Spill the load ahead of the blade'],
  [12.70,'push','Pick up the loose fill'],
  [15.55,'wedge','Push through the ridge'],
  [19.65,'grade','Lift the blade and reverse']
@@ -53,11 +53,11 @@ export function soil28(y){
    const [x,a,z]=e.tip, [b,l,h]=d.tip;
    switch(i){
      case 0:return pose([4.6-1.7*u,-16.85+1.45*u,5.55-1.2*u],[-3.11+.71*u,-7.24,2.68-.21*u],.356);
-     case 1:return pose([2.28-2.05*u,-11.67+.43*u,3.48-.53*u],[.45+.79*x,a,1.12+.42*(z-.68)],.312);
+     case 1:return pose([.43-2.22*u,-11.16+.75*u,2.68+.06*u],[.39+.64*x,a-.23,1.35+.38*(z-.9)],.295);
      case 2:return pose([4.42-.70*u,-10.50+5.7*u,3.91+1.71*u],[-3.45+.40*(x+1),-7.3+.60*(a+7.3),2.76],.363);
-     case 3:return pose([2.53-.50*u,-4.95+.28*u,3.44+1.32*u],[-3.16+.28*(x+3.3),-1.38+.43*(a+1.4),1.85+.80*(z-2.6)],.365);
+     case 3:return pose([-1.79+.41*u,-6.92+.58*u,2.71+.32*u],[-3.37+.68*(x+3.3),-1.24+.55*(a+1.4),2.02+.82*(z-2.2)],.413);
      case 4:return pose([3.75-1.68*u,-5.35-.77*u,3.35+.78*u],[b-1.73,l,1.51],.349);
-     case 5:return pose([b+2.28-.37*u,l-5.07+.43*u,3.29+1.04*u],[b-.25,l-.82,1.43+h*.62],.305);
+     case 5:return pose([b+2.20-.31*u,l-4.56+.87*u,2.5+.88*u],[b-.13,l-.61,1.37+h*.57],.285);
      default:return pose([4.18+1.76*u,-7.56-1.12*u,7.13+4.91*u],[-.85-.27*u,-1.42-1.69*u,.70],.407)
    }
  }

@@ -302,6 +302,36 @@ fn chipPoint(v:vec3f,b:Clod)->vec3f{
 @vertex fn chunkD(@location(2) v:vec3f,b:Clod)->@builtin(position) vec4f{
  return f.sunvp*vec4f(chipPoint(v,b),1);
 }
+// All passes use the same rotating solid, including optical depth and class 13.
+// The local material coordinates rotate with the clump. No texture swimming.
+struct Crumb37 {
+ @location(0) anchor:vec4f, @location(1) spin:vec4f, @location(3) detail:vec4f
+}
+fn spin37(v:vec3f,q:vec4f)->vec3f {
+ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
+}
+fn clast37(v:vec3f,d:vec4f)->vec3f {
+ let k=fract(d.x*vec3f(1.,9.837,17.41));
+ let axis=vec3f(.93,.85,.73)+k*vec3f(.33,.39,.39);
+ let crimp=dot(v,vec3f(1.14,.731,1.317)+k*3.);
+ let rim=fract(crimp*7.63)*.205+.91;
+ return v*axis*rim;
+}
+@vertex fn grain37(@location(2) vertex:vec3f,g:Crumb37)->ChipOut{
+ let v=clast37(vertex,g.detail);
+ let p=g.anchor.xyz+spin37(v,g.spin)*g.anchor.w;
+ let normal=normalize(spin37(v,g.spin));
+ let broken=min(g.detail.w,1.);
+ let dry=fract(11.83*g.detail.x);
+ let rind=mix(vec3f(.439,.291,.186),vec3f(.633,.461,.298),dry);
+ let pocket=smoothstep(.36,.91,length(v));
+ let c=rind*g.detail.y*(1.-.13*broken-.13*g.detail.z)*(.75+.38*pocket);
+ return ChipOut(f.vp*vec4f(p,1),p,normal,c,v*g.anchor.w+vec3f(.6,1.46,2.2)*g.detail.x);
+}
+@vertex fn grain37D(@location(2) v:vec3f,g:Crumb37)->@builtin(position) vec4f{
+ let p=g.anchor.xyz+spin37(clast37(v,g.detail),g.spin)*g.anchor.w;
+ return f.sunvp*vec4f(p,1);
+}
 fn clodColor(s:ChipOut)->vec4f{
  let q=cross(dpdy(s.point),dpdx(s.point));
  let gn=q*inverseSqrt(max(1e-13,dot(q,q)));
@@ -313,25 +343,37 @@ fn clodColor(s:ChipOut)->vec4f{
  let rock=textureSampleLevel(worksite18,repeatSampler,uv*1.37,17,lod);
  let tangent=normalize(cross(n,select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(n.z)>.93)));
  let fine=normalize(n+tangent*(rock.r-.54)*.78+cross(n,tangent)*(rock.g-.54)*.78);
- let tone=vec3f(.94,.823,.729)*mineral34.rgb;
+ let tone=vec3f(.96,.852,.741)*mineral34.rgb*(.82+.28*mineral34.a);
  let albedo=mix(s.albedo*vec3f(.911,.994,1.07),tone,.64)*mix(vec3f(1.),vec3f(.63,.665,.71),.72*wet);
  return lit(s.point,fine,albedo,(.72+.23*max(0.,fine.z))*(.73+.27*mineral34.a),shade(s.point,n),.019+.030*wet);
 }
 struct Cloud {
- @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) tint:vec4f
+ @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) tint:vec4f,
+ @location(2) light:vec2f
 }
 @vertex fn plume(@builtin(vertex_index) i:u32,d:Clod)->Cloud{
  let a=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
- let uv=a[i];let p=d.center.xyz+(uv.x*f.right.xyz+uv.y*f.up.xyz*.78)*d.center.w;
- return Cloud(f.vp*vec4f(p,1),uv,d.tint);
+ let uv=a[i];let p=d.center.xyz+(uv.x*f.right.xyz+uv.y*f.up.xyz*.79)*d.center.w;
+ // Soft light varies across a puff. Evaluate it at the four corners
+ // instead of running the shadow filter at every transparent sample.
+ let sun=shade(p*.63+d.center.xyz*.37,vec3f(0.,0.,1.));
+ let forward=max(0.,dot(f.light.xyz,normalize(p-f.eye.xyz)));
+ return Cloud(f.vp*vec4f(p,1),uv,d.tint,vec2f(sun,forward));
 }
 @fragment fn haze(q:Cloud)->@location(0) vec4f{
- let uv=q.uv;
- let u=orient(vec3f(uv,0.),q.tint.z).xy;
- let field=textureSample(mineral,repeatSampler,u*.21+q.tint.y).b;
- let billow=1.-smoothstep(.06,1.,dot(uv,uv)+.36*(field-.5));
- let opacity=(1.-.82*f.wx.y)*q.tint.w*billow*(.63+field*.64);
- return vec4f(mix(vec3f(.68,.528,.37),vec3f(.86,.751,.598),q.tint.x)*(.934+field*.128),opacity);
+ let u=orient(vec3f(q.uv,0.),q.tint.z).xy;
+ let w=u+vec2f(.11,-.085)*sin(q.tint.y*3.);
+ let wide=textureSample(mineral,repeatSampler,w*.126+q.tint.y);
+ let fold=textureSample(mineral,repeatSampler,w*.329-vec2f(q.tint.y*.31,.037*q.tint.z)).b;
+ let field=clamp(.5+(wide.b-.5)*1.39+(fold-.5)*.66,0.,1.);
+ let billow=1.-smoothstep(.01,1.,dot(q.uv,q.uv)+.32*(field-.5));
+ let sky=q.light.x;
+ let facing=q.light.y;
+ let edge=.19*facing*facing*sky;
+ let color=mix(vec3f(.60,.516,.41),vec3f(.87,.752,.584),q.tint.x);
+ let warm=color*(.59+.41*sky+edge)+vec3f(.046,.059,.078)*(1.-sky);
+ let opacity=(1.-.79*f.wx.y)*q.tint.w*billow*(.34+field*1.34);
+ return vec4f(warm,opacity);
 }
 
 @fragment fn earth(s:Surface)->@location(0) vec4f{return vec4f(earthColor(s).rgb,dot(f.fwd.xyz,s.point-f.eye.xyz));}

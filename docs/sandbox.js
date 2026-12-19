@@ -26,13 +26,14 @@ addEventListener('unhandledrejection',e=>fail(e.reason));addEventListener('error
 let noteTimer;
 function notify(msg){clearTimeout(noteTimer);txt('note',msg);$('note').classList.add('show');noteTimer=setTimeout(()=>$('note').classList.remove('show'),2700)}
 const params=new URLSearchParams(location.search),trial=params.has('benchmark');
-import {tour28,city28,materialTour34} from './tour28.js';
+import {tour28,city28,materialTour34,terrainTour37} from './tour28.js';
 import {entry28} from './entry28.js';
 const feature=params.has('showcase'),tour=!feature&&params.has('tour'),lab=!feature&&!tour&&params.has('lab'),play=!lab&&!feature&&!tour&&params.has('play');
 if(tour)document.body.classList.add('show27','directed27');
 if(feature)document.body.classList.add('show27');
 const stress=trial&&params.has('pile');
-const fromURL=normalize(tour?materialTour34(params.get('wall')):lab?{...city28,...Object.fromEntries(params),contract:1,fleet:1,clearance:1,haul:1}:play?{district:1,look:'dappled',...Object.fromEntries(params),contract:0}:feature?{contract:1,clearance:1,haul:1,fleet:1,lot:1,district:1,look:'dappled',weather:'fronts',front:1729}:stress?{terrain:3,floors0:3,floors1:3,floors2:3,bays0:3,bays1:3,bays2:3,material0:1,material1:1,material2:1}:Object.fromEntries(params));
+const soilOnly=tour&&!trial&&params.get('tour')==='soil';
+const fromURL=normalize(soilOnly?terrainTour37(params.get('wall')):tour?materialTour34(params.get('wall')):lab?{...city28,...Object.fromEntries(params),contract:1,fleet:1,clearance:1,haul:1}:play?{district:1,look:'dappled',...Object.fromEntries(params),contract:0}:feature?{contract:1,clearance:1,haul:1,fleet:1,lot:1,district:1,look:'dappled',weather:'fronts',front:1729}:stress?{terrain:3,floors0:3,floors1:3,floors2:3,bays0:3,bays1:3,bays2:3,material0:1,material1:1,material2:1}:Object.fromEntries(params));
 let stressHits=0;
 function stressContact(){
  const tick=yard.clock;
@@ -54,7 +55,7 @@ const [r,craneModule,earthBytes35]=await Promise.all([
     if(!failed)txt('error',n<32?'Preparing surfaces · '+n+' of 32 layers':'Preparing materials and lighting…')
  }),
  loadBinary35('./physics.wasm?v=impact1').then(b=>WebAssembly.compile(b)),
- loadBinary35(priorSoil?'./earth-impact.wasm?v=soil1':'./earth.wasm?v=soil1')
+ loadBinary35(priorSoil?'./earth-impact.wasm?v=soil1':'./earth.wasm?v=grain1')
 ]);
 let ceiling20=params.has('study21')||params.get('quality')==='detail'?1:params.get('quality')==='light'?.72:.88;
 r.setScale(ceiling20);
@@ -433,7 +434,7 @@ async function regenerate(p,structure=false,initial=false){
  if(!trial&&!initial&&!feature)history.replaceState(null,'',address(p));
  crew(false);pause(!!yard.field23);if(!structure){choose(initial?2:yard.active,false);if(seed.haul)camera.view(5);shift?.reset()}
  clear();hud();redraw();await r.done();
- if(!failed)$('boot').classList.add('gone');resetting=false;
+ if(!failed&&(!soilOnly||film))$('boot').classList.add('gone');resetting=false;
  if(!initial&&!trial)notify(structure?'Lot rebuilt  ·  Neighbors and ground preserved':districts[seed.district]+'  ·  '+yard.stats.count+' breakable pieces');
 }
 $('logOut').onclick=()=>{if(!yard.log.length){notify('Start a shift to record data');return}download(new Blob([JSON.stringify(yard.log.export(yard))],{type:'application/json'}),'Pier-27-field-'+yard.plan.seed+'-'+yard.clock+'.json');notify(yard.log.length+' samples · 10 Hz')};
@@ -560,7 +561,7 @@ async function finishTrial(t){
  await rec.stop();
  await rec.drain();
  await earth.drain34();
- const result={bedTiming34:{...earth.timing34},openingBed22:{...bed22.stats},transfer22:{...r.transfer22},timing21:{fractureStreams:{...r.seams},gpuShadow:{...r.shadows.stats},presentBuckets:a.timing.buckets,drawMs:summarize(a.timing.draw),hudMs:summarize(a.timing.hud),worst:a.timing.stalls},renderCeiling:ceiling20,cabTriangles:r.cabTriangles,terrain20:yard.truck.road?.fines?.dirt?.audit(),cab19:camera.index>=10?cabUnit():null,rubble19:yard.truck.road?.fines?.audit(),tires19:yard.truck.enabled?[yard.truck.tractionReport(),yard.truck2.tractionReport?.()]:null,calibration:yard.fleet.enabled?{look:yard.plan.look,bloom:yard.plan.bloom,profile:yard.plan.scan,detector:yard.plan.detector,dynamics:[yard.truck.dynamicsReport(),yard.truck2.dynamicsReport()]}:null,fleet:yard.fleet.enabled?yard.fleet.report():null,sensors:{...r.sensors.stats},shift:yard.truck.enabled?{estimates:yard.log.predictions,loads:yard.cycle?.loads,done:yard.cycle?.done||false,road:{...yard.truck.road.stats},balance:yard.truck.road.audit(),samples:yard.log.length}:null,technique:'Earthworks',version:'36.0',submission_ms:summarize(a.submissions),submissionGapsOver34:a.submissions.filter(x=>x>34).length,showcase:film?.report(),shift25:shift?.report(),order24:yard.order24?.snapshot(),jobs24:yard.order24?.jobs,events24:yard.order24?.export().events,field23:yard.field23?.snapshot(),events23:yard.field23?.events,lidar:rec.report(),water:yard.runoff?.audit(),weather:yard.weather?.events,policy:yard.fleet.policy?.report?.(),sceneDraws:a.draws,simulatedFrames:a.presents.length,simulation_fps:1000*a.presents.length/(t-a.start),present_ms:summarize(a.presents),gapsOver34:a.presents.filter(x=>x>34).length,gapsOver50:a.presents.filter(x=>x>50).length,stress,stressHits,freight:{...yard.cargo.stats},landings:yard.cargo.landings,trips:yard.truck.trips,truckPhase:yard.truck.phase,tripM:yard.truck.distance,rubble:{...yard.rubble.stats},dust:{...r.dust},overloadFailures:c.overloadFailures,gravityWorkJ:c.gravityWorkJ,travel_m:yard.drive.distance,fixtures:{...yard.furniture.stats},breaches:c.breached,affected:c.damaged,ball_impacts:rig.state.impacts,lots:cranes.map(({state:s})=>({count:s.count,broken:s.broken,sleeping:s.sleeping,impacts:s.impacts,impact_kj:s.peakImpactJ/1000})),crossHits:c.crossHits,crossImpulse:c.crossImpulse,crossPeakNs:c.crossPeakNs,crossHardHits:c.crossHardHits,sleeping:c.sleeping,plan:fromURL,end_lot:yard.plan.lot,extended:params.has("extended"),adapter:r.info,canvas:[canvas.width,canvas.height],scales:[...a.sizes],msaa:4,frames:a.frames.length,time_s:(t-a.start)/1000,simulation_s:yard.clock/240,avg_fps:1000*a.frames.length/(t-a.start),frame_ms:summarize(a.frames),step_ms:summarize(a.cost),pending_ticks:summarize(a.lag),outliers:a.outliers,over25:a.frames.filter(t=>t>25).length,over50:a.frames.filter(t=>t>50).length,hidden:a.hidden,triangles:a.tri,scenery:r.culled,backend:e.backend,gpu_batches:e.gpuPasses,fallbacks:e.gpuFallbacks,peak_points:a.peak,mass_error_kg:a.mass,delivered_kg:e.placedKg,pushed_kg:d.pushedKg,crest_drop_m:d.ridgeDrop,impacts:c.impacts,broken:c.broken,bodies:c.count,tool_contacts:c.toolHits,rubble_contacts:c.rubblePushes,coarse_kg:e.bypassedKg};
+ const result={bedTiming34:{...earth.timing34},openingBed22:{...bed22.stats},transfer22:{...r.transfer22},timing21:{fractureStreams:{...r.seams},gpuShadow:{...r.shadows.stats},presentBuckets:a.timing.buckets,drawMs:summarize(a.timing.draw),hudMs:summarize(a.timing.hud),worst:a.timing.stalls},renderCeiling:ceiling20,cabTriangles:r.cabTriangles,terrain20:yard.truck.road?.fines?.dirt?.audit(),cab19:camera.index>=10?cabUnit():null,rubble19:yard.truck.road?.fines?.audit(),tires19:yard.truck.enabled?[yard.truck.tractionReport(),yard.truck2.tractionReport?.()]:null,calibration:yard.fleet.enabled?{look:yard.plan.look,bloom:yard.plan.bloom,profile:yard.plan.scan,detector:yard.plan.detector,dynamics:[yard.truck.dynamicsReport(),yard.truck2.dynamicsReport()]}:null,fleet:yard.fleet.enabled?yard.fleet.report():null,sensors:{...r.sensors.stats},shift:yard.truck.enabled?{estimates:yard.log.predictions,loads:yard.cycle?.loads,done:yard.cycle?.done||false,road:{...yard.truck.road.stats},balance:yard.truck.road.audit(),samples:yard.log.length}:null,technique:'Earthworks',version:'37.0',submission_ms:summarize(a.submissions),submissionGapsOver34:a.submissions.filter(x=>x>34).length,showcase:film?.report(),shift25:shift?.report(),order24:yard.order24?.snapshot(),jobs24:yard.order24?.jobs,events24:yard.order24?.export().events,field23:yard.field23?.snapshot(),events23:yard.field23?.events,lidar:rec.report(),water:yard.runoff?.audit(),weather:yard.weather?.events,policy:yard.fleet.policy?.report?.(),sceneDraws:a.draws,simulatedFrames:a.presents.length,simulation_fps:1000*a.presents.length/(t-a.start),present_ms:summarize(a.presents),gapsOver34:a.presents.filter(x=>x>34).length,gapsOver50:a.presents.filter(x=>x>50).length,stress,stressHits,freight:{...yard.cargo.stats},landings:yard.cargo.landings,trips:yard.truck.trips,truckPhase:yard.truck.phase,tripM:yard.truck.distance,rubble:{...yard.rubble.stats},dust:{...r.dust},overloadFailures:c.overloadFailures,gravityWorkJ:c.gravityWorkJ,travel_m:yard.drive.distance,fixtures:{...yard.furniture.stats},breaches:c.breached,affected:c.damaged,ball_impacts:rig.state.impacts,lots:cranes.map(({state:s})=>({count:s.count,broken:s.broken,sleeping:s.sleeping,impacts:s.impacts,impact_kj:s.peakImpactJ/1000})),crossHits:c.crossHits,crossImpulse:c.crossImpulse,crossPeakNs:c.crossPeakNs,crossHardHits:c.crossHardHits,sleeping:c.sleeping,plan:fromURL,end_lot:yard.plan.lot,extended:params.has("extended"),adapter:r.info,canvas:[canvas.width,canvas.height],scales:[...a.sizes],msaa:4,frames:a.frames.length,time_s:(t-a.start)/1000,simulation_s:yard.clock/240,avg_fps:1000*a.frames.length/(t-a.start),frame_ms:summarize(a.frames),step_ms:summarize(a.cost),pending_ticks:summarize(a.lag),outliers:a.outliers,over25:a.frames.filter(t=>t>25).length,over50:a.frames.filter(t=>t>50).length,hidden:a.hidden,triangles:a.tri,scenery:r.culled,backend:e.backend,gpu_batches:e.gpuPasses,fallbacks:e.gpuFallbacks,peak_points:a.peak,mass_error_kg:a.mass,delivered_kg:e.placedKg,pushed_kg:d.pushedKg,crest_drop_m:d.ridgeDrop,impacts:c.impacts,broken:c.broken,bodies:c.count,tool_contacts:c.toolHits,rubble_contacts:c.rubblePushes,coarse_kg:e.bypassedKg};
  $('timing').innerHTML='<p><strong>'+result.simulation_fps.toFixed(1)+' FPS</strong> &nbsp; · &nbsp; p99 '+fmt(result.present_ms.p99)+' ms</p><p>'+result.simulation_s+' seconds · '+result.simulatedFrames.toLocaleString()+' updates · '+result.canvas.join(' × ')+'</p><p>'+e.gpuPasses+' GPU soil batches · '+e.gpuFallbacks+' fallbacks<br>'+kg(e.placedKg)+' kg placed · '+fmt(d.pushedKg/1000)+' t pushed<br>'+c.broken+' pieces released · '+c.rubblePushes+' rubble contacts<br>'+result.fixtures.broken+' fixtures down · '+result.fixtures.moving+' pieces moving<br>'+kg(result.rubble.dumpedKg)+' kg dumped · '+kg(result.rubble.dozedKg)+' kg dozed'+(yard.truck.enabled?'<br>'+kg(result.freight.loadedKg)+' kg loaded · '+kg(result.freight.deliveredKg)+' kg delivered<br>'+kg(result.freight.storedKg)+' kg in bunker · '+(result.fleet?result.fleet.trucks.reduce((s,v)=>s+v.trips,0):result.trips)+' trips':stress?'<br>'+stressHits+' simultaneous test contacts · '+c.sleeping+' at rest':'')+'</p>';
  if(result.fleet&&!yard.plan.perimeter){
    const n=result.fleet.navigation;
@@ -752,12 +753,20 @@ sounds();yard.restoring25=true;await warm20();yard.restoring25=false;earth.readb
 if(play||lab||tour)entry28({y:yard,lab,notify,refresh(){dirty=true;hud()}});
 if(tour){
  const qa28=null;
- film=tour28({y:yard,pause,paused:()=>paused,sound:()=>voiced,toggle:()=>$('sound').onclick(),
+ film=tour28({y:yard,soilOnly,pause,paused:()=>paused,sound:()=>voiced,toggle:()=>$('sound').onclick(),
    async reset(p){await regenerate(p,false,true);acc=0;then=0;drawAt=0},
    handoff(){choose(yard.active);pause(true);dirty=true;history.replaceState(null,'',address(yard.plan));notify('You have control · Space to resume · C to build')},
    refresh(){dirty=true;hud()},finished:qa28?.done});
  if(qa28)audit27=(t,p)=>qa28.draw(t,p,film.phase);
- pause(true);hud();redraw()
+ pause(!soilOnly||matchMedia('(prefers-reduced-motion: reduce)').matches||params.has('paused'));hud();redraw();
+ if(soilOnly){
+   // Load directly on the excavator. Finish the initial camera submission
+   // before revealing it and starting the fixed-step presentation clock.
+   await r.done();
+   if(!failed)$('boot').classList.add('gone');
+   await new Promise(requestAnimationFrame);
+   dirty=true
+ }
 }
 if(feature){
  film=showcase27({yard,camera,shift,trial,pause,paused:()=>paused,sound:()=>voiced,toggleSound:()=>$('sound').onclick(),

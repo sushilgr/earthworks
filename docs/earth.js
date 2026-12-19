@@ -12,7 +12,7 @@ const cells=201*201;
 export async function createEarth(device,options={}){
   let bytes=options.bytes;
   if(!bytes){
-    const res=await fetch(new URL('./earth.wasm?v=soil1',import.meta.url));
+    const res=await fetch(new URL('./earth.wasm?v=grain1',import.meta.url));
     if(!res.ok)throw Error('Earth solver unavailable ('+res.status+')');
     bytes=await res.arrayBuffer();
   }
@@ -117,6 +117,10 @@ export async function createEarth(device,options={}){
       else {wasm.brush(...e);wasm.snapshot();snapshot()}
       return true;
     },
+    // The detail stream is optional for earlier saved shifts. The copied
+    // buffers stay immutable while the next WebGPU repose pass is pending.
+    grains37:wasm.grainBegin?{chunks:new Float32Array(1664*12),fines:new Float32Array(112*8),count:0,clouds:0,sand:new Float32Array(1536*8),specks:0}:null,
+    climate37(w){if(w&&wasm.soilWeather)wasm.soilWeather(w.wet,w.rain,w.wx,w.wy)},
     side:201,cell:.14,heights:new Float32Array(cells),marks:new Float32Array(cells),particles:new Float32Array(0),
     get busy(){return flight!==null},
     get readbackBudgetMs(){return limit},
@@ -160,6 +164,7 @@ export async function createEarth(device,options={}){
   // The public arrays remain distinct from WASM while a GPU solve is
   // pending. Cache only the private views, and rebind after memory.grow.
   let memory=null,info,dozerInfo,bed,disturbance,points,inputView,outputView;
+  let chunks37,fines37,sand37;
   let fieldRevision=-1,fieldGeneration=-1,hadPoints=false;
   function snapshot(force=true){
     const mem=wasm.memory.buffer;
@@ -170,6 +175,11 @@ export async function createEarth(device,options={}){
       bed=new Float32Array(mem,wasm.terrain(),cells);
       disturbance=new Float32Array(mem,wasm.disturbance(),cells);
       points=null;
+      if(p.grains37){
+        chunks37=new Float32Array(mem,wasm.grainBegin(),p.grains37.chunks.length);
+        if(wasm.sandBegin)sand37=new Float32Array(mem,wasm.sandBegin(),p.grains37.sand.length);
+        fines37=new Float32Array(mem,wasm.finesBegin(),p.grains37.fines.length);
+      }
     }
     data.set(info);
     for(let i=0;i<names.length;i++)state[names[i]]=data[i];
@@ -185,6 +195,14 @@ export async function createEarth(device,options={}){
       s.cutKg=s.pushedKg;
       s.depositedKg=s.bucketKg=s.peakLoad=s.spillKg=0;
       s.gpuError=state.gpuError;s.gpuMs=state.gpuMs;s.gpuTotalMs=state.gpuTotalMs;s.editKg=p.editKg;
+    }
+    const detail=p.grains37;
+    if(detail){
+      detail.count=wasm.grainCount();detail.clouds=wasm.finesCount();
+      detail.specks=wasm.sandCount?wasm.sandCount():0;
+      if(detail.specks)detail.sand.set(sand37.subarray(0,detail.specks*8));
+      if(detail.count)detail.chunks.set(chunks37.subarray(0,detail.count*12));
+      if(detail.clouds)detail.fines.set(fines37.subarray(0,detail.clouds*8));
     }
     const count=wasm.size(),stats=p.budget21;
     stats.snapshots++;

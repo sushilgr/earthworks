@@ -293,12 +293,12 @@ export function createYard(earth,cranes,rig){
     if(job)all=false;
     if(this.field23){
       if(all&&!this.field23.done&&!this.field23.fault){
-        this.weather?.step(n/240);this.field23.step(n/240);this.clock+=n;this.runTime+=n/240;
+        this.weather?.step(n/240);earth.climate37?.(this.weather);this.field23.step(n/240);this.clock+=n;this.runTime+=n/240;
         fleet.time=this.runTime;this.log.tick(this);this.runoff?.advance(this.clock)
       }
       return {excavator:{},dozer:{},crane:{}}
     }
-    this.weather?.step(n/240);
+    this.weather?.step(n/240);earth.climate37?.(this.weather);
     const keys={excavator:{holdCycle:true},dozer:{holdCycle:true},crane:{}};
     if(all&&!p.perimeter){
       if(this.stageTicks>=1920&&p.clearance===0&&!this.travel){

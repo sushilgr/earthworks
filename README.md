@@ -4,7 +4,7 @@
 
 [![A steel wrecking ball breaks through the brickwork of a waterfront building. Watch the 30-second impact film.](docs/update.jpg)](https://sushilgr.github.io/earthworks/update.html)
 
-**[Play Earthworks](https://sushilgr.github.io/earthworks/) · [Watch the impact update · 30s](https://sushilgr.github.io/earthworks/update.html) · [Original trailer · 60s](https://sushilgr.github.io/earthworks/trailer.html) · [Explore the sensors](https://sushilgr.github.io/earthworks/sensor28.html)**
+**[Play Earthworks](https://sushilgr.github.io/earthworks/) · [Watch the soil and impact update · 30s](https://sushilgr.github.io/earthworks/update.html) · [Original trailer · 60s](https://sushilgr.github.io/earthworks/trailer.html) · [Explore the sensors](https://sushilgr.github.io/earthworks/sensor28.html)**
 
 What happens after the wall comes down? An excavator can load the fallen masonry into a truck. A dozer can push loose material off the road. The crew has to survey the site again because its own work changes the next route.
 
@@ -19,11 +19,13 @@ The [guided tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) move
 
 **Live simulation** needs a keyboard, a pointer and a desktop browser with hardware-accelerated WebGPU. Desktop Chrome is the tested configuration. A first visit to the simulation downloads about 121 MB of surface textures. The 60 FPS target depends on the device, scene and sensor workload.
 
-**On a phone or without WebGPU**, both silent films and the [recorded sensor explorer](https://sushilgr.github.io/earthworks/sensor28.html) run independently of the simulation.
+**On a phone or without WebGPU**, the silent films and the [recorded sensor explorer](https://sushilgr.github.io/earthworks/sensor28.html) run independently of the simulation.
 
 ## Soil and impact update
 
-[Watch the bucket at 00:16](https://sushilgr.github.io/earthworks/update.html#soil). As it fills, loose dirt spills around both sides. The dozer then rolls the top of the mound forward. To try the same sequence, open the [guided tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) and choose **Skip to terrain**.
+[Watch the soil comparison](https://sushilgr.github.io/earthworks/soil.html) or [run the live earthmoving demo](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick).
+
+Clumps break beside the [bucket teeth](https://sushilgr.github.io/earthworks/update.html#soil) and fall in separate streams as the bucket tips. At the [dozer blade](https://sushilgr.github.io/earthworks/update.html#materials), finer grains tumble down the mound and a little dust drifts away. Press **X** for slow motion or **T** to take over with the current load.
 
 The [30-second film](https://sushilgr.github.io/earthworks/update.html) puts two versions of the same strike side by side. Watch the crack above the ball, then follow the support under the next floor. Small chips separate from the face, larger sections hang together and a second break can happen on landing. Switch the live tour from **Brick** to **Concrete** to try the same crane inputs on a stronger wall.
 
@@ -37,7 +39,7 @@ In the Lab, synchronized RGB, depth, segmentation and two virtual roof LiDARs le
 
 ## Run locally
 
-This repository contains the **public browser edition**, including compiled physics, assets, fitted models, the replay and both films. The Unreal project, Houdini authoring scenes and training archives are outside this distribution.
+This repository contains the **public browser edition**, including compiled physics, assets, fitted models, the sensor replay and all three films. The Unreal project, Houdini authoring scenes and training archives are outside this distribution.
 
 ```sh
 git clone https://github.com/sushilgr/earthworks.git

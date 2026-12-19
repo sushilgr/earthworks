@@ -9,6 +9,9 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 | `start.html` | Main menu and links to both experiences |
 | `update.html` | 30-second impact comparison, chapter controls, English descriptions and MP4 download |
 | `update.html#compare` | Split screen at 00:03. Other chapter links use `#impact`, `#collapse`, `#rigging`, `#materials` or `#light`. |
+| `update.html#soil` | Earthmoving at 00:16. The scoop, spill and blade pass share one continuous playback. |
+| `soil.html` | Matched 10.8-second comparison with links to `#scoop`, `#spill` and `#blade` |
+| `?tour=soil&wall=brick` | Earthmoving only. Append `&paused=1` to start paused. |
 | `?tour=1&wall=brick` | Brick collapse followed by the earthmoving tour |
 | `trailer.html` | One-minute film, chapter controls and optional text track |
 | `?tour=1` | Interactive tour with a handoff to free play |
@@ -19,7 +22,7 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 
 ## Serving the assets
 
-Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the films as `video/mp4` and their caption tracks as `text/vtt`. Support byte ranges for seeking. The impact player falls back to a local video blob when a chapter jump needs the full file. The rendering code reads WGSL as text.
+The two short films share `film37.css` and `film37.js`. The player loads the comparison video only on the comparison page. Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the films as `video/mp4` and their caption tracks as `text/vtt`. Support byte ranges for seeking. The impact player falls back to a local video blob when a chapter jump needs the full file. The rendering code reads WGSL as text.
 
 Serve the binary assets byte-for-byte. The surface banks are split into four numbered parts each. The browser streams each bank in order and uploads one mip chain at a time. Keep the rig files, `chips34.bin` and all eight bank parts alongside the application. The JavaScript modules and workers use relative paths. Keep `physics.wasm`, `earth.wasm`, `earth-impact.wasm` and `range35.wasm` beside them. Earlier saved shifts request `earth-impact.wasm`. New shifts only load the current soil solver. Up to two facade workers run only during mesh preparation. The LiDAR workers run independently during a shift.
 

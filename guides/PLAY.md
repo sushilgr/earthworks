@@ -2,7 +2,9 @@
 
 For live play, use a desktop keyboard and pointer with a current WebGPU-capable browser such as Chrome. **Impact film · 30s**, **Watch trailer** and **Sensor explorer** work without WebGPU.
 
-Under **Playground**, choose **Guided tour** and **Start tour**. Watch a wall fail, then follow a bucketful of soil across a second site. Choose **Skip to terrain** to start at the excavator. Press **X** to slow the motion. Choose **Take control** or **Play this site**, then press **Space** to resume.
+The [earthmoving demo](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick) opens on the excavator and runs for 22 seconds. It starts muted and pauses at the first frame if you prefer reduced motion. Press **Space** to pause or resume, **I** for live readings and **T** to take control. The [before and after film](https://sushilgr.github.io/earthworks/soil.html) also works without WebGPU.
+
+Under **Playground**, choose **Guided tour** and **Start tour**. Watch a wall fail, then follow a bucketful of soil across a second site. Choose **Skip to terrain** to start at the excavator. Press **X** to slow the motion. Follow the dirt spilling from the bucket, then look at the edges of the blade as it pushes the mound forward. Choose **Take control** or **Play this site**, then press **Space** to resume.
 
 Choose **Mixed**, **Brick** or **Concrete** before you start the tour. You can change that choice after the last scene, then select **Replay tour**. Press **I** during the tour for impact energy, incidence angle and the number of cluster splits. Switch to **Earthmoving** for readings from the bucket and blade. **X** toggles slow motion. **I** returns to tool control after handoff.
 
