@@ -1,3 +1,4 @@
+import {BucketSkin38} from './bucket38.js';
 // Earthworks • phase 8. Distances are metres, the material audit lives in the solver.
 // Geometry is indexed once. A changed bed needs two scalar buffers, no CPU meshing.
 const N=201, COUNT=N*N, CELL=.14, EDGE=14, TRACK=1024, PITCH=(7.2+Math.PI*.9)/50;
@@ -220,7 +221,7 @@ export function chipShape(){
 // A single instanced mesh with a craggy core and five embedded lobes.
 // Large pieces get the full silhouette. Small freshly
 // broken particles use the first faces only; the simulation is unchanged.
-const MAX_GRAINS=1920;
+const MAX_GRAINS=2160;
 export function grainShape37(){
  const template=chipShape(),out=[];
  function body(x,y,z,rx,ry,rz,angle){
@@ -240,41 +241,6 @@ export function grainShape37(){
 }
 const ROCKS=5300, CLOUD=192;
 
-// Millimetre samples of the exposed load face in slot 5, in bucket space.
-// The same volume scale and heel registration are applied by the rig.
-function face37(){
- const r=rng(98547),out=new Float32Array(224*8);
- const h=[93,37,24,-1,7,25,28,90,125,73,9,-10,-36,-47,4,4,75,126,
-  56,-36,-52,-74,-89,-48,-33,53,119,37,-31,-59,-85,-101,-67,-70,19,129,
-  24,-36,-65,-88,-121,-85,-74,-6,107,39,-31,-98,-81,-111,-73,-28,10,124,
-  42,5,-74,-64,-78,-53,-6,31,98,32,31,-38,-38,-35,-23,36,56,128,
-  95,69,14,21,9,26,62,64,163];
- for(let i=0;i<out.length;i+=8){
-  const x=r()*8,y=r()*8,u=x%1,v=y%1,k=(x|0)+9*(y|0);
-  const z=(1-v)*((1-u)*h[k]+u*h[k+1])+v*((1-u)*h[k+9]+u*h[k+10]);
-  const radius=.012+.047*r()**2;
-  out[i]=x*.083+.36;out[i+1]=y*.125-.50;out[i+2]=z*.001+radius*.14+.007;
-  out[i+3]=radius;out[i+4]=r();out[i+5]=r()*.53+.75;
-  const a=6.283185*r();out[i+6]=Math.sin(a);out[i+7]=Math.cos(a)
- }
- return out
-}
-function addLoad37(s,buf,n,points){
- if(!s||s.bucketKg<=.18||s.machine==='dozer'||!s.q||!s.forward||!s.up)return n;
- const fill=Math.cbrt(Math.min(1,s.bucketKg/1500));
- const f=s.forward,z=s.up,tip=s.tip;
- const a=s.q[0]+s.q[1]+s.q[2],c=Math.cos(a),t=Math.sin(a);
- const rx=z[1]*f[2]-z[2]*f[1],ry=z[2]*f[0]-z[0]*f[2],rz=z[0]*f[1]-z[1]*f[0];
- for(let j=0;j<points.length&&n<MAX_GRAINS;j+=8){
-   const x=points[j]*fill+.607*(1-fill)-1.35,y=points[j+1]*fill,b=points[j+2]*fill+.693*(1-fill);
-   const u=x*c-b*t,v=x*t+b*c;
-   const k=n++*12,sh=points[j+6];
-   buf[k]=tip[0]+u*f[0]+y*rx+v*z[0];buf[k+1]=tip[1]+u*f[1]+y*ry+v*z[1];buf[k+2]=tip[2]+u*f[2]+y*rz+v*z[2];buf[k+3]=points[j+3]*fill;
-   buf[k+4]=.48*sh;buf[k+5]=.80*sh;buf[k+6]=.36*sh;buf[k+7]=points[j+7];
-   buf[k+8]=points[j+4];buf[k+9]=points[j+5];buf[k+10]=.24;buf[k+11]=0
- }
- return n
-}
 // Group by physical size. The smallest fragments need only a core at
 // game scale. No per-frame array construction or sorting callbacks.
 function bands37(a,n,r){
@@ -290,9 +256,22 @@ function bands37(a,n,r){
  return high
 }
 
+// As a packet settles, the five outer grains shrink into the bed.
+// Stop submitting those vertices once their projected area reaches zero.
+// Partition the private upload copy in place. Simulation order never changes.
+function freePackets38(a,n){
+  let end=n;
+  for(let i=0;i<end;){
+    const p=8*i,spread=a[p+7];
+    if(spread>=0||spread<-.33){++i;continue}
+    const k=8*--end;
+    for(let j=0;j<8;j++){const v=a[p+j];a[p+j]=a[k+j];a[k+j]=v}
+  }
+  return end
+}
 export class SoilDetails {
  constructor(){
-  this.face37=face37();this.large=0;this.medium=0;
+  this.skin=new BucketSkin38();this.sand=new Float32Array(8320*8);this.specks=0;this.large=0;this.medium=0;
   this.clusters=new Float32Array(MAX_GRAINS*12);this.clusterCount=0;
   this.rocks=new Float32Array(8*ROCKS);this.fog=new Float32Array(8*CLOUD);
   this.puffs=Array.from({length:CLOUD},()=>({active:false}));
@@ -309,7 +288,7 @@ export class SoilDetails {
   this.reset();
  }
  reset(){
-  this.clusterCount=0;this.fixedCount=-1;this.rand=rng(51179);this.cursor=0;this.rocksUsed=this.dustUsed=0;
+  this.skin.visible=false;this.free38=this.specks=0;this.clusterCount=0;this.fixedCount=-1;this.rand=rng(51179);this.cursor=0;this.rocksUsed=this.dustUsed=0;
   this.previous=Object.create(null);this.oldFill=this.land=0;this.impact=null;
   for(const o of this.puffs)o.active=false;
  }
@@ -331,12 +310,11 @@ export class SoilDetails {
   this.clusterCount=layer?.count||0;
   if(this.clusterCount)this.clusters.set(layer.chunks.subarray(0,this.clusterCount*12));
   this.specks=layer?.specks||0;
-  if(layer?.specks){
-   this.rocks.set(layer.sand.subarray(0,layer.specks*8));this.rocksUsed=layer.specks;
-  }
-  if(layer)this.clusterCount=addLoad37(p.excavator||s,this.clusters,this.clusterCount,this.face37);
-  this.medium=bands37(this.clusters,this.clusterCount,.022);
-  this.large=bands37(this.clusters,this.medium,.044);
+  if(this.specks)this.sand.set(layer.sand.subarray(0,this.specks*8));
+  this.skin.update(p.excavator||s,p.fill38,this);
+  this.free38=freePackets38(this.sand,this.specks);
+  this.medium=bands37(this.clusters,this.clusterCount,.013);
+  this.large=bands37(this.clusters,this.medium,.021);
   let lowest=1e6,nearGround=null;
   for(let i=0;i<pts.length;i+=8){
    const a=pts[i],b=pts[i+1],z=pts[i+2],r=pts[i+3],vx=pts[i+4],vy=pts[i+5],vz=pts[i+6],air=pts[i+7]>.5;
@@ -349,7 +327,7 @@ export class SoilDetails {
    if(!air){
     // Fine grains remain attached to real MPM samples. They sit
     // lower in the new rolling surface so the larger clods read separately.
-    this.piece(a,b,Math.min(z,height+.006),r*(layer?.77:1),.50*tint,.326*tint,.202*tint,seed);
+    this.piece(a,b,Math.min(z,height+.006),r*(layer?.42:1),.50*tint,.326*tint,.202*tint,seed);
    }else{
     if(vz<0&&z-height<lowest){lowest=z-height;nearGround=[a,b,height,vx,vy]}
     const roll=seed*6.28+z*1.91;
@@ -506,7 +484,7 @@ function trackWriter(q,texture,prints,stats){
 }
 
 export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',worksite){
- const response=await fetch(new URL('./terrain.wgsl?v=grain1',import.meta.url));
+ const response=await fetch(new URL('./terrain.wgsl?v=flow1',import.meta.url));
  if(!response.ok)throw Error('Missing terrain shader');
  const module=dev.createShaderModule({label:'Earthworks • deformable ground',code:(await response.text())+'\n'+(wet||await (await fetch(new URL('./wet16.wgsl?v=impact1',import.meta.url))).text())});
  const messages=(await module.getCompilationInfo()).messages.filter(v=>v.type==='error');
@@ -537,25 +515,45 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
  const group=(layout,parts)=>dev.createBindGroup({layout,entries:parts.map((resource,binding)=>({binding,resource}))});
  const shared=[heights,marks,baseline].map(buffer=>({buffer}));
  const depthGroup=group(dep,shared),colorGroup=group(col,[...shared,shadowView,compare,maps.createView(),filter,tracks.createView(),{buffer:survey},water.createView(),worksite,mantle19.createView()]);
+ // Immutable 3D neighborhoods, submitted as instances. No new particles
+ // are allocated on the JavaScript heap while a bucket is pouring.
+ const siltData=new Float32Array(9*4*4),siltIndices=new Uint16Array(9*6);
+ for(let i=0;i<9;i++){
+   const t=i*2.399963,rad=Math.sqrt(i/8),x=Math.cos(t)*rad,y=Math.sin(t)*rad;
+   const z=i===0?0:Math.sin(1.48*i)*.76;
+   const size=i===0?1:i<4?.77:.56;
+   for(let j=0;j<4;j++)siltData.set([x,y,z,size],(i*4+j)*4);
+   const a=i*4;siltIndices.set([a,a+1,a+2,a+2,a+1,a+3],i*6)
+ }
+ const siltShape=buffer(siltData.byteLength,B.VERTEX,siltData);
+ const siltIndex=buffer(siltIndices.byteLength,B.INDEX,siltIndices);
  const layout=(which)=>dev.createPipelineLayout({bindGroupLayouts:[globalLayout,which]});
  const colorLayout=layout(col),depthLayout=layout(dep);
  const perInstance={arrayStride:32,stepMode:'instance',attributes:[0,1].map(shaderLocation=>({shaderLocation,format:'float32x4',offset:16*shaderLocation}))};
  const grainSlot={arrayStride:48,stepMode:'instance',attributes:[0,1,3].map((shaderLocation,i)=>({shaderLocation,format:'float32x4',offset:16*i}))};
+ const loadSlot={arrayStride:48,attributes:[0,1,2].map((shaderLocation,i)=>({shaderLocation,format:'float32x4',offset:16*i}))};
+ const sandSlot={arrayStride:16,attributes:[{shaderLocation:2,format:'float32x4',offset:0}]};
  const triangle={arrayStride:12,attributes:[{shaderLocation:2,format:'float32x3',offset:0}]};
  function build(entry,fragment,buffers=[],shadow=false,transparent=false){
   const capture=fragment.startsWith('capture');
   const blend=transparent?{color:{operation:'add',srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{operation:'add',srcFactor:'zero',dstFactor:'one'}}:undefined;
   return dev.createRenderPipelineAsync({label:'Terrain '+entry,layout:shadow?depthLayout:colorLayout,
    vertex:{module,entryPoint:entry,buffers},fragment:shadow?undefined:{module,entryPoint:fragment,targets:[{format:capture?'rgba32uint':fmt,blend}]},
-   primitive:{topology:'triangle-list',cullMode:transparent?'none':'back'},multisample:{count:shadow||capture?1:aa},
+   primitive:{topology:'triangle-list',cullMode:transparent||entry==='sand38'?'none':'back'},multisample:{count:shadow||capture?1:aa},
    depthStencil:{format:shadow?'depth32float':'depth24plus',depthWriteEnabled:!transparent,depthCompare:'less',depthBias:shadow?2:0,depthBiasSlopeScale:shadow?1.55:0}});
  }
- const [field,fieldD,chip,chipD,plume,fieldSensor,chipSensor,crumb,crumbD,crumbSensor]=await Promise.all([build('bed','earth'),build('bedD','',[],true),
+ const [field,fieldD,chip,chipD,plume,fieldSensor,chipSensor,crumb,crumbD,crumbSensor,bowl,bowlD,bowlSensor,sand38,sandSensor]=await Promise.all([build('bed','earth'),build('bedD','',[],true),
   build('chunk','clod',[perInstance,triangle]),build('chunkD','',[perInstance,triangle],true),build('plume','haze',[perInstance],false,true),
   build('bed','captureEarth'),build('chunk','captureClod',[perInstance,triangle]),
   build('grain37','clod',[grainSlot,triangle]),build('grain37D','',[grainSlot,triangle],true),
-  build('grain37','captureClod',[grainSlot,triangle])]);
+  build('grain37','captureClod',[grainSlot,triangle]),
+  build('bowl38','bowlColor38',[loadSlot]),build('bowlD38','',[loadSlot],true),
+  build('bowl38','captureBowl38',[loadSlot]),build('sand38','silk38',[perInstance,sandSlot]),
+  build('sand38','captureSand38',[perInstance,sandSlot])]);
  const prints=new Imprints(),details=new SoilDetails();
+ const sandBuffer=buffer(details.sand.byteLength,B.VERTEX);
+ const loadBuffer=buffer(details.skin.mesh.byteLength,B.VERTEX);
+ const loadFaces=buffer(details.skin.idx.byteLength,B.INDEX,details.skin.idx);
  const budget21={bufferBytes:0,bufferWrites:0,textureBytes:0,textureWrites:0,staticBedFrames:0};
  const updateHeights=deltaStream(q,heights,COUNT,budget21),updateMarks=deltaStream(q,marks,COUNT,budget21);
  const updateRocks=deltaStream(q,rocks,ROCKS*8,budget21),updateSurvey=deltaStream(q,survey,36,budget21);
@@ -672,6 +670,15 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
    const red=Math.sin((chip.seed??chip.yaw)*5.18)>.66,tone=.87+.16*Math.cos((chip.seed??chip.yaw)*3.51);
    details.piece(chip.x,chip.y,chip.z,chip.r,tone*(red?.53:.49),tone*(red?.315:.443),tone*(red?.245:.391),chip.yaw);
   }
+  if(details.skin.visible){
+   const b=details.skin.mesh;
+   q.writeBuffer(loadBuffer,0,b);
+   budget21.bufferBytes+=b.byteLength;budget21.bufferWrites++
+  }
+  if(details.specks){
+   q.writeBuffer(sandBuffer,0,details.sand,0,details.specks*8);
+   budget21.bufferBytes+=details.specks*32;budget21.bufferWrites++
+  }
   if(details.rocksUsed)updateRocks(details.rocks,0,details.rocksUsed*8);
   if(details.clusterCount){
    q.writeBuffer(grainBuffer,0,details.clusters,0,details.clusterCount*12);
@@ -685,6 +692,10 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
  function paint(pass,shadow,capture=false){
   pass.setPipeline(capture?fieldSensor:shadow?fieldD:field);pass.setBindGroup(1,shadow?depthGroup:colorGroup);
   pass.setIndexBuffer(index,'uint16');pass.drawIndexed(indices.length);
+  if(details.skin.visible){
+   pass.setPipeline(capture?bowlSensor:shadow?bowlD:bowl);
+   pass.setVertexBuffer(0,loadBuffer);pass.setIndexBuffer(loadFaces,'uint16');pass.drawIndexed(details.skin.idx.length)
+  }
   if(details.clusterCount){
    pass.setPipeline(capture?crumbSensor:shadow?crumbD:crumb);
    pass.setVertexBuffer(0,grainBuffer);pass.setVertexBuffer(1,gritMesh);
@@ -694,18 +705,22 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
    if(!shadow&&c>b)pass.draw(60,c-b,0,b)
   }
   if(details.rocksUsed){
-   // Grit is smaller than a shadow texel even at the nearer light range.
-   const lo=shadow?details.specks:0;
-   if(details.rocksUsed<=lo)return;
    pass.setPipeline(capture?chipSensor:shadow?chipD:chip);pass.setVertexBuffer(0,rocks);pass.setVertexBuffer(1,shape);
-   pass.draw(clod.length/3,details.rocksUsed-lo,0,lo);
+   pass.draw(clod.length/3,details.rocksUsed);
+  }
+  if(!shadow&&details.specks){
+   pass.setPipeline(capture?sandSensor:sand38);pass.setVertexBuffer(0,sandBuffer);pass.setVertexBuffer(1,siltShape);
+   pass.setIndexBuffer(siltIndex,'uint16');
+   const free=details.free38;
+   if(free)pass.drawIndexed(siltIndices.length,free);
+   if(details.specks>free)pass.drawIndexed(24,details.specks-free,0,0,free)
   }
  }
  function dust(pass){
   if(!details.dustUsed)return;
   pass.setPipeline(plume);pass.setBindGroup(1,colorGroup);pass.setVertexBuffer(0,cloud);pass.draw(6,details.dustUsed);
  }
- return {update,paint,dust,budget21,height:(x,y)=>meshHeightAt(current,x,y),get triangles(){return indices.length/3+60*details.large+40*details.medium+20*details.clusterCount+clod.length/9*details.rocksUsed+2*details.dustUsed},
+ return {update,paint,dust,budget21,height:(x,y)=>meshHeightAt(current,x,y),get triangles(){return indices.length/3+(details.skin.visible?details.skin.idx.length/3:0)+10*details.free38+8*details.specks+60*details.large+40*details.medium+20*details.clusterCount+clod.length/9*details.rocksUsed+2*details.dustUsed},
   get counts(){return {clumps:details.rocksUsed,crumbling:details.clusterCount,dust:details.dustUsed}},
   destroy(){for(const b of [heights,marks,baseline,index,shape,rocks,cloud,gritMesh,grainBuffer,survey,maps,tracks,water,mantle19])b.destroy()}};
 }

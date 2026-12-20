@@ -10,8 +10,9 @@
 | [00:03](https://sushilgr.github.io/earthworks/update.html#compare) | Two builds run the same crane inputs against the same three-storey wall configuration. The counts track released rigid pieces. |
 | [00:08](https://sushilgr.github.io/earthworks/update.html#collapse) | Loss of support lets upper sections fall. Some groups break apart on landing. |
 | [00:13](https://sushilgr.github.io/earthworks/update.html#rigging) | Hoses follow the boom joint as the arm extends. |
-| [00:16](https://sushilgr.github.io/earthworks/update.html#soil) | Clumps split beside the bucket teeth. At 00:18.8 the bucket tips and dirt spills out in separate streams. |
-| [00:20](https://sushilgr.github.io/earthworks/update.html#materials) | Follow the smaller grains rolling down the mound and the wisp of dust along the blade. |
+| [00:16](https://sushilgr.github.io/earthworks/update.html#soil) | Dirt enters over the teeth and settles into the base as the bucket curls. At 00:18.6 the operator tips the bucket. |
+| [00:20](https://sushilgr.github.io/earthworks/update.html#settle) | Follow the falling streams to the ground. Fine grains scatter and slide down the pile. |
+| [00:22](https://sushilgr.github.io/earthworks/update.html#materials) | The dozer pushes the pile and loose dirt rolls over the crest. |
 | [00:24](https://sushilgr.github.io/earthworks/update.html#light) | Low sunlight catches the dust stirred by the collapse. |
 
 The silent film uses 1080p WebGPU captures. The impact, comparison and excavator close-ups play at half speed. The remaining shots run at simulation speed. The movie is encoded at 30 FPS. Use the live player for timing.
@@ -20,13 +21,13 @@ The split screen compares [the first public alpha](https://github.com/sushilgr/e
 
 ## Granular soil
 
-The [10.8-second comparison](https://sushilgr.github.io/earthworks/soil.html) pairs the previous soil release on the left with the new one on the right. The camera, tool motion and simulation times match throughout. Select [Scoop](https://sushilgr.github.io/earthworks/soil.html#scoop), [Spill](https://sushilgr.github.io/earthworks/soil.html#spill) or [Blade](https://sushilgr.github.io/earthworks/soil.html#blade) to replay a moment. [Try the live demo](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick) to see all three at full speed.
+The [12-second comparison](https://sushilgr.github.io/earthworks/soil.html) places the [previous soil build](https://github.com/sushilgr/earthworks/tree/ca562979d5bd57e829448f78c41ef65078f4a407) on the left. The right side shows the current build. All 360 pairs use the same camera, controls and simulation ticks. Choose [Scoop](https://sushilgr.github.io/earthworks/soil.html#scoop), [Pour](https://sushilgr.github.io/earthworks/soil.html#spill), [Settle](https://sushilgr.github.io/earthworks/soil.html#settle) or [Blade](https://sushilgr.github.io/earthworks/soil.html#blade). The first three shots play at half speed. The blade runs at full speed.
 
-Follow the edge of the bucket as it fills. Clumps peel away where the cutting edge displaces soil. Their initial speed depends on how the tool is moving. Some land intact and roll. Others break into smaller pieces when they strike the ground or the steel. At the dozer, the flow follows the width of the cut. Fine grains spill around the blade corners.
+The old bucket filled by scaling a fixed mesh from the back. Now C++ tracks 17 strips across the cutting edge, with 25 samples along each strip. Each strip gets its share of the actual cut. The incoming wedge starts at the teeth, moves along the curved liner and settles under gravity as the bucket rolls back. Side plates slow the edges of the pour, so the middle can empty first.
 
-The C++ solver moves the clumps at 120 Hz. It tests contact against the moving tools and the same triangles used to draw the terrain. A split divides the parent’s volume and momentum between the pieces. Wetter soil holds together longer and raises less dust. Wind carries the fine dust a short distance before it fades.
+The soil solver records discharged mass in parcels. The visible cascade follows that flow with fine grains and small clumps. Those clumps can split as they leave the lip or hit the ground. At 120 Hz, the secondary simulation tests contact with the moving tools and terrain triangles. Friction slows the grains as they slide. Wet soil stays together longer and raises less dust. Wind moves the dust away from the landing.
 
-These particles trace soil already accounted for in the ground, moving material and bucket. They add no extra payload or resistance. The renderer reuses a fixed number of slots and draws simpler shapes for smaller pieces. Dust opacity is an artistic approximation. This model has no calibration for airborne particulate concentration.
+These details represent soil already in the mass balance. They add no extra payload or resistance. The browser draws up to nine small grains from each tracked sample and reduces that count as the grains settle. The model approximates granular flow. It has no calibration for real grain-size distributions, moisture response or airborne particulate concentrations.
 
 ## Soil contact
 
@@ -69,29 +70,31 @@ The report also contains `submission_ms`, measured between CPU returns from WebG
 
 ## Granular soil measurements
 
-We replayed 9,240 updates across seven sites. The height grids and primary particle streams matched the [previous soil release](https://github.com/sushilgr/earthworks/tree/72860396031b654d5afd0a40f82df80fab4db39d) byte for byte. The new detail left the bucket load, cut, fill and isolated peak heights unchanged. A separate 1,840-pose comparison of CPU, WebGPU and delayed WebGPU results found no differences in the ground, joints or particle data, including the new clumps, grains and dust. The native Unreal excavator and dozer passed headless tests with CPU soil.
+With 300 kg held constant, curling the bucket moved the centre of the load about 34 cm back from the lip and 27 cm deeper into the bowl. We also tested the first bite at six starting angles. In each case at least 99% of the first 15 kg occupied the 21 cm closest to the edge. These distances describe the simulated bucket.
 
-We also tested the optical sensors at ten points through the scoop, spill and blade pass. Turning the new particles on brought 15,884 depth samples closer to the camera or filled previously empty pixels. All 23,362 visible soil-clod pixels had positive, finite depth. Toggling the new dust changed no depth values or class labels.
+In the main pour, the largest clump diameter in the model fell from about 16.6 cm to 7 cm. The peak number of fine-grain groups rose from 1,532 to 6,537. We checked 9,240 updates on seven sites. The terrain heights and primary particle states matched the preceding soil build byte for byte, including the changes that keep soil from pinching around the tools. The CPU, WebGPU and deliberately delayed GPU paths agreed on the terrain, the bucket surface, grains and machine poses over 1,840 updates.
 
-**Live playback.** We used Chrome in the foreground on a plugged-in Apple M3 Pro at 1800 × 933, Balanced quality and 4× MSAA. We measured distinct poses from the first through the last earthmoving frame, excluding loading and the site transition.
+At 13 points in the tour, all 49,203 pixels labelled as loose soil had finite, positive depth. Removing the moving grains changed 22,932 depth samples. Removing the retained soil surface in a separate pass changed 22,810. Hiding dust changed no depth values or class labels. In another test, compiled and JavaScript ray traversal agreed on all 76,505 test rays. The roof scanner skips inactive machines and uses the bucket's solved surface. These checks establish internal consistency. Field measurements would be needed to establish real-world accuracy.
 
-| Entry | Poses | Average FPS | 99th percentile | Longest interval |
+## Current playback measurements
+
+The test used foreground desktop Chrome on an Apple M3 Pro running on battery. Balanced quality rendered at 1800 × 933 with 4× MSAA. Timing covers distinct poses after loading. The 22-second earthmoving sequence reached a 1,500 kg peak load, placed 1,480.57 kg, and recorded 5.44 m³ each of cut and fill.
+
+| Route | Poses | Average FPS | 99th percentile | Longest interval |
 | --- | ---: | ---: | ---: | ---: |
-| Direct earthmoving link | 1,320 | 60.00 | 17.6 ms | 17.7 ms |
-| Skip to terrain | 1,320 | 60.00 | 17.7 ms | 17.7 ms |
-| After brick demolition | 1,320 | 60.00 | 17.7 ms | 17.8 ms |
-| After concrete demolition | 1,320 | 60.00 | 17.7 ms | 17.8 ms |
+| Direct earthmoving link, first test | 1,319 | 59.95 | 17.6 ms | 50.6 ms |
+| Direct earthmoving link, isolated repeat | 1,320 | 60.00 | 17.6 ms | 17.7 ms |
+| Skip to terrain | 1,320 | 60.00 | 17.7 ms | 25.4 ms |
+| After brick demolition | 1,320 | 60.00 | 17.6 ms | 17.7 ms |
+| After concrete demolition | 1,320 | 60.00 | 17.6 ms | 25.5 ms |
 
-Outside the tour, the 28-second Playground test averaged 59.96 FPS at 1859 × 904. The Lab averaged 60.01 FPS at 1800 × 933 and completed both jobs. It captured all 346 requested camera samples and 346 roof scans from each truck. Both tests recorded a longest animation interval of 33.4 ms. The longest CPU submission intervals were 35.2 ms in Playground and 38.3 ms in the Lab.
+The brick and concrete strikes released 858 and 148 rigid pieces respectively by the end of the demolition sequence. Both runs averaged 60.00 FPS through the 720 demolition poses. The separate 28-second Playground test averaged 60.02 FPS and its longest interval was 25 ms.
 
-The same machine on low battery averaged **30.23 FPS** at 1800 × 933. The median animation interval was 33.3 ms and the longest was 34.4 ms. The simulation still completed the 22-second sequence in real time. Try the [lighter render setting](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&quality=light) on a slower GPU. It leaves the physics settings unchanged.
+The Lab crew completed both tasks. The first run averaged 59.98 FPS with a 66.6 ms interval during the strike. A repeat with frame tracing averaged 60.01 FPS and peaked at 25 ms. Each run recorded 346 camera samples and 346 scans per truck. The 99th percentile was 17.7 ms in both tests. The two isolated long frames did not repeat, but a sustained 60 FPS on every device remains a target.
 
-**Rendering workload on battery.** A separate test scheduled the same 1,320 poses at 60 Hz independently of browser animation callbacks. It allowed up to two frames in flight and timed WebGPU completion callbacks. These rates measure simulation and rendering throughput. The display can run at a different rate.
+## Earlier granular soil build
 
-| Render size | Completed frames per second | Median interval | 99th percentile | Longest interval |
-| --- | ---: | ---: | ---: | ---: |
-| 1440 × 810 | 59.94 | 16.6 ms | 26.6 ms | 32.2 ms |
-| 1800 × 998 | 57.75 | 16.9 ms | 26.8 ms | 29.3 ms |
+The [earlier build](https://github.com/sushilgr/earthworks/tree/ca562979d5bd57e829448f78c41ef65078f4a407) introduced clump breakup, wet soil and dust. Its original [measurement notes](https://github.com/sushilgr/earthworks/blob/ca562979d5bd57e829448f78c41ef65078f4a407/guides/UPDATE.md#granular-soil-measurements) include lower battery and rendering throughput tests.
 
 ## Previous soil build measurements
 

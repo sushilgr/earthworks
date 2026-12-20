@@ -33,6 +33,7 @@ export async function range35(read,minimum){
    if(key!==district){key=district;clear()}
    for(let i=0;i<n;i++){
      const mesh=items[i].mesh;
+     if(mesh.transient38)continue;
      let ref=known.get(mesh);
      if(!ref){
        const off=cursor,mid=off+mesh.end*4,tri=mid+mesh.index.byteLength;
@@ -42,7 +43,17 @@ export async function range35(read,minimum){
      }
      items[i].span35=ref;
    }
-   if(!ensure(cursor)){clear();stats.skips++;return null}
+   // Reuse the tail of the upload bank for changing bucket surfaces.
+   // These local BVHs are valid for only this scan. Do not cache them.
+   let end=cursor;
+   for(let i=0;i<n;i++)if(items[i].mesh.transient38){
+     const mesh=items[i].mesh;
+     const off=end,mid=off+mesh.end*4,tri=mid+mesh.index.byteLength;
+     end=tri+mesh.tri.byteLength;
+     const ref=items[i].span35={off,mid,tri,end:mesh.end};
+     meshes.push({mesh,ref})
+   }
+   if(!ensure(end)){clear();stats.skips++;return null}
    for(const {mesh,ref} of meshes){
      F.set(mesh.nodes.subarray(0,mesh.end),ref.off>>>2);U.set(mesh.index,ref.mid>>>2);F.set(mesh.tri,ref.tri>>>2)
    }

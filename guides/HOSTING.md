@@ -8,9 +8,9 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 | --- | --- |
 | `start.html` | Main menu and links to both experiences |
 | `update.html` | 30-second impact comparison, chapter controls, English descriptions and MP4 download |
-| `update.html#compare` | Split screen at 00:03. Other chapter links use `#impact`, `#collapse`, `#rigging`, `#materials` or `#light`. |
-| `update.html#soil` | Earthmoving at 00:16. The scoop, spill and blade pass share one continuous playback. |
-| `soil.html` | Matched 10.8-second comparison with links to `#scoop`, `#spill` and `#blade` |
+| `update.html#compare` | Split screen at 00:03. Other chapter links use `#impact`, `#collapse`, `#rigging`, `#settle`, `#materials` or `#light`. |
+| `update.html#soil` | Earthmoving at 00:16. The scoop, pour, landing and blade pass share one continuous playback. |
+| `soil.html` | Matched 12-second comparison with links to `#scoop`, `#spill`, `#settle` and `#blade` |
 | `?tour=soil&wall=brick` | Earthmoving only. Append `&paused=1` to start paused. |
 | `?tour=1&wall=brick` | Brick collapse followed by the earthmoving tour |
 | `trailer.html` | One-minute film, chapter controls and optional text track |

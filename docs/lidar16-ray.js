@@ -1,12 +1,12 @@
 // CPU geometry traversal for the roof scanner, independent of every image
 // pass. Two-level BVH: immutable local triangles, live rigid instances. The
 // deformable bed uses exact cell traversal with the renderer's triangle split.
-import {calibration16,scannerCalibration17,appendLidarHead16,proximity19,frontProximity19,inspection21} from './lidar16.js?v=impact1';
+import {calibration16,scannerCalibration17,appendLidarHead16,proximity19,frontProximity19,inspection21} from './lidar16.js?v=flow1';
 import {buildYard} from './yard.js';
 import {partitionYard} from './district.js';
 import {createPhysics} from './physics.js?v=impact1';
 import {loadRig,decodeRig} from './rig6.js';
-import {loadRig7,decodeRig7} from './rig7.js?v=impact1';
+import {loadRig7,decodeRig7} from './rig7.js?v=flow1';
 import {createGraderRig} from './fleetRig15.js';
 import {buildTruck} from './truck.js';
 import {buildRock19} from './small19.js';
@@ -101,6 +101,25 @@ function shape(raw){
 import {cutFinishes} from './finish34.js';
 import {bindStreet} from './street_skin.js';
 import {dress22} from './edge22.js';
+// The roof scanner sees the same retained surface in the bucket joint.
+// Use the actual grid, without optical texture relief or separate grains.
+function bowl38(p){
+ const raw=new Float32Array(24*16*18);
+ let n=0;
+ function add(a,b,c){
+   if(Math.max(p[a+3],p[b+3],p[c+3])<=.003)return;
+   raw[n++]=p[a];raw[n++]=p[a+1];raw[n++]=p[a+2];
+   raw[n++]=p[b];raw[n++]=p[b+1];raw[n++]=p[b+2];
+   raw[n++]=p[c];raw[n++]=p[c+1];raw[n++]=p[c+2]
+ }
+ for(let j=0;j<16;j++)for(let i=0;i<24;i++){
+   const a=8+4*(i+j*25),b=a+4,c=a+100,d=c+4;
+   if((i+j)%2){add(a,c,b);add(b,c,d)}
+   else {add(a,c,d);add(a,d,b)}
+ }
+ if(!n)return null;
+ const m=shape(raw.subarray(0,n));m.transient38=true;return m
+}
 function indexed({vertices:v,indices:i},byJoint=false,limit=Infinity){
  const bins=[];
  for(let k=0;k<i.length;k+=3){
@@ -171,7 +190,7 @@ function intersect(hit,item,dx,dy,dz){
 }
 // A rigid transform (with optional independent axis scale) maps the local
 // shape into the surveyed world. No inverse matrix is computed per ray.
-import {range35} from './range35.js';
+import {range35} from './range35.js?v=flow1';
 function instances(origin,pool,kernel,district){
  let fast=null;
  const items=pool.items;
@@ -361,22 +380,27 @@ export async function makeRaycaster16({read,native=true}={}){
  let mapKey,base,facades,fixtures,parcels,rocks=[];
  const pool35={items:[],last:0,bounds:new Float32Array(4096*6)};
  const scan=(q,sight=null)=>{
-  const start=performance.now(),plan=q.plan,key=plan.seed+'/'+plan.district;
+  const start=performance.now(),plan=q.plan,key=plan.seed+'/'+plan.district+'/'+(plan.fleet??1);
   if(key!==mapKey){
-   const mesh=buildYard({...plan,fleet:1,city:true});
+   const mesh=buildYard({...plan,fleet:plan.fleet??1,city:true});
    base=indexed(partitionYard(mesh,true))[0];facades=mesh.parcels.map(p=>indexed(p)[0]);
    parcels=mesh.parcels;fixtures=fixtureMeshes(mesh.fixtures);rocks=[];mapKey=key
   }
   const scene=instances(sight?.eye||q.origin,pool35,kernel,key);
   scene.add(base,world,0,1,0);scene.add(station,world,0,11,0);
-  scene.actor(trucks,q.truck,9,1);scene.actor(trucks,q.truck2,9,2);
+  // Match the visible fleet. Disabled rigs have no valid wheel poses.
+  const active=q.enabled38??[true,true,true];
+  if(active[0])scene.actor(trucks,q.truck,9,1);
+  if(active[1])scene.actor(trucks,q.truck2,9,2);
   // The emitting head is inside its own minimum range. A truck on the
   // opposite lane can still see its neighbor's scanner and the mounting post.
-  scene.add(headMesh,q.unit==='A'?q.truck2:q.truck,0,9,q.unit==='A'?2:1);
-  scene.actor(vehicle[0],exc.update(q.excavator),6,1);
+  if(active[q.unit==='A'?1:0])scene.add(headMesh,q.unit==='A'?q.truck2:q.truck,0,9,q.unit==='A'?2:1);
+  const arm=exc.update(q.excavator);
+  scene.actor(vehicle[0],arm,6,1);
+  if(q.fill38)scene.add(bowl38(q.fill38),arm,4*16,13,0);
   scene.actor(vehicle[1],doz.update(q.dozer),7,1);
   scene.actor(vehicle[2],crane.update(q.crane),8,1,plan.site);
-  grader.update(q.grader);scene.actor(vehicle[3],grader.matrices,10,1);
+  if(active[2]){grader.update(q.grader);scene.actor(vehicle[3],grader.matrices,10,1)}
   props(scene,q,fixtures);
   for(let j=0;j<q.bodies.length;j++){
    const b=q.bodies[j],lot=plan.lots[j];

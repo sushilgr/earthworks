@@ -12,7 +12,7 @@ const cells=201*201;
 export async function createEarth(device,options={}){
   let bytes=options.bytes;
   if(!bytes){
-    const res=await fetch(new URL('./earth.wasm?v=grain1',import.meta.url));
+    const res=await fetch(new URL('./earth.wasm?v=flow1',import.meta.url));
     if(!res.ok)throw Error('Earth solver unavailable ('+res.status+')');
     bytes=await res.arrayBuffer();
   }
@@ -119,7 +119,8 @@ export async function createEarth(device,options={}){
     },
     // The detail stream is optional for earlier saved shifts. The copied
     // buffers stay immutable while the next WebGPU repose pass is pending.
-    grains37:wasm.grainBegin?{chunks:new Float32Array(1664*12),fines:new Float32Array(112*8),count:0,clouds:0,sand:new Float32Array(1536*8),specks:0}:null,
+    fill38:wasm.fillBegin?new Float32Array(8+25*17*4):null,
+    grains37:wasm.grainBegin?{chunks:new Float32Array(1664*12),fines:new Float32Array(112*8),count:0,clouds:0,sand:new Float32Array((wasm.sandCapacity?.()||1536)*8),specks:0}:null,
     climate37(w){if(w&&wasm.soilWeather)wasm.soilWeather(w.wet,w.rain,w.wx,w.wy)},
     side:201,cell:.14,heights:new Float32Array(cells),marks:new Float32Array(cells),particles:new Float32Array(0),
     get busy(){return flight!==null},
@@ -164,7 +165,7 @@ export async function createEarth(device,options={}){
   // The public arrays remain distinct from WASM while a GPU solve is
   // pending. Cache only the private views, and rebind after memory.grow.
   let memory=null,info,dozerInfo,bed,disturbance,points,inputView,outputView;
-  let chunks37,fines37,sand37;
+  let chunks37,fines37,sand37,bowl38;
   let fieldRevision=-1,fieldGeneration=-1,hadPoints=false;
   function snapshot(force=true){
     const mem=wasm.memory.buffer;
@@ -175,6 +176,7 @@ export async function createEarth(device,options={}){
       bed=new Float32Array(mem,wasm.terrain(),cells);
       disturbance=new Float32Array(mem,wasm.disturbance(),cells);
       points=null;
+      if(p.fill38)bowl38=new Float32Array(mem,wasm.fillBegin(),p.fill38.length);
       if(p.grains37){
         chunks37=new Float32Array(mem,wasm.grainBegin(),p.grains37.chunks.length);
         if(wasm.sandBegin)sand37=new Float32Array(mem,wasm.sandBegin(),p.grains37.sand.length);
@@ -195,6 +197,12 @@ export async function createEarth(device,options={}){
       s.cutKg=s.pushedKg;
       s.depositedKg=s.bucketKg=s.peakLoad=s.spillKg=0;
       s.gpuError=state.gpuError;s.gpuMs=state.gpuMs;s.gpuTotalMs=state.gpuTotalMs;s.editKg=p.editKg;
+    }
+    if(p.fill38){
+      // The surface and the linkage enter the same completed-pose snapshot.
+      // Keep the public view immutable during the next deferred soil solve.
+      state.dynamicSoil38=true;
+      if(bowl38[0]>0||p.fill38[0]>0||force)p.fill38.set(bowl38)
     }
     const detail=p.grains37;
     if(detail){

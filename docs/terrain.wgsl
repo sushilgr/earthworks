@@ -314,7 +314,7 @@ fn clast37(v:vec3f,d:vec4f)->vec3f {
  let k=fract(d.x*vec3f(1.,9.837,17.41));
  let axis=vec3f(.93,.85,.73)+k*vec3f(.33,.39,.39);
  let crimp=dot(v,vec3f(1.14,.731,1.317)+k*3.);
- let rim=fract(crimp*7.63)*.205+.91;
+ let rim=fract(crimp*7.63)*.116+.945;
  return v*axis*rim;
 }
 @vertex fn grain37(@location(2) vertex:vec3f,g:Crumb37)->ChipOut{
@@ -335,7 +335,7 @@ fn clast37(v:vec3f,d:vec4f)->vec3f {
 fn clodColor(s:ChipOut)->vec4f{
  let q=cross(dpdy(s.point),dpdx(s.point));
  let gn=q*inverseSqrt(max(1e-13,dot(q,q)));
- let n=normalize(mix(s.n,gn*sign(dot(gn,s.n)),.48));
+ let n=normalize(mix(s.n,gn*sign(dot(gn,s.n)),.215));
  let wet=clamp(f.wx.x,0.,1.);
  let uv=s.local34.xz+s.local34.y*vec2f(.596,.764);
  let lod=clamp(log2(1287.*max(.0001,length(fwidth(s.point)))),0.,9.);
@@ -344,7 +344,7 @@ fn clodColor(s:ChipOut)->vec4f{
  let tangent=normalize(cross(n,select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(n.z)>.93)));
  let fine=normalize(n+tangent*(rock.r-.54)*.78+cross(n,tangent)*(rock.g-.54)*.78);
  let tone=vec3f(.96,.852,.741)*mineral34.rgb*(.82+.28*mineral34.a);
- let albedo=mix(s.albedo*vec3f(.911,.994,1.07),tone,.64)*mix(vec3f(1.),vec3f(.63,.665,.71),.72*wet);
+ let albedo=mix(s.albedo*vec3f(.94,1.02,1.06),tone,.51)*mix(vec3f(1.),vec3f(.63,.665,.71),.72*wet);
  return lit(s.point,fine,albedo,(.72+.23*max(0.,fine.z))*(.73+.27*mineral34.a),shade(s.point,n),.019+.030*wet);
 }
 struct Cloud {
@@ -383,4 +383,96 @@ struct Cloud {
 }
 @fragment fn captureClod(s:ChipOut)->@location(0) vec4u{
  return vec4u(pack4x8unorm(clodColor(s)),bitcast<u32>(dot(f.fwd.xyz,s.point-f.eye.xyz)),13u<<24u,0u);
+}
+
+// A deforming free surface inside the bucket. The material coordinates
+// travel with the flow, not with the camera. Heights are in metres.
+struct Load38 {
+ @location(0) point:vec4f, @location(1) normal:vec4f, @location(2) uvw:vec4f
+}
+@vertex fn bowl38(m:Load38)->ChipOut{
+ return ChipOut(f.vp*vec4f(m.point.xyz,1),m.point.xyz,m.normal.xyz,vec3f(m.normal.w,m.uvw.w,m.point.w),m.uvw.xyz);
+}
+@vertex fn bowlD38(m:Load38)->@builtin(position) vec4f{
+ return f.sunvp*vec4f(m.point.xyz,1);
+}
+fn soilSkin38(s:ChipOut)->vec4f{
+ let n=normalize(s.n);
+ let v=s.local34;
+ // Choose local projections separately. Combining the coordinates
+ // before sampling produces a nearly singular map on steep banks.
+ let uv=vec2f(v.x+.27*v.y,v.y-.19*v.x);
+ let uv2=vec2f(v.z-.46*v.y,v.y+.36*v.z);
+ let steep=1.-smoothstep(.43,.84,s.albedo.y);
+ let pitch=max(.00001,length(fwidth(s.point)));
+ let lod=clamp(log2(1240.*pitch),0.,9.);
+ let field=mix(textureSampleLevel(mineral,repeatSampler,uv*.72,lod-.90),
+               textureSampleLevel(mineral,repeatSampler,uv2*.67,lod-.90),steep);
+ let fine=mix(textureSampleLevel(mineral,repeatSampler,uv*2.17,lod),
+              textureSampleLevel(mineral,repeatSampler,uv2*1.94,lod),steep);
+ let cl=mix(textureSampleLevel(worksite18,repeatSampler,uv*1.76,16,lod-.32),
+            textureSampleLevel(worksite18,repeatSampler,uv2*1.68,16,lod-.32),steep);
+ let pores=mix(textureSampleLevel(worksite18,repeatSampler,uv*1.76,17,lod-.32),
+               textureSampleLevel(worksite18,repeatSampler,uv2*1.68,17,lod-.32),steep);
+ let pockets=.39*field.b+.36*fine.b+.25*cl.a;
+ let t=normalize(cross(n,select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(n.z)>.93)));
+ let dl=(field.rg-.5)*1.98+(fine.rg-.5)*1.08+(pores.rg-.5)*1.68;
+ let nn=normalize(n+t*dl.x+cross(t,n)*dl.y);
+ let moist=clamp(.15+.75*f.wx.x,0.,1.);
+ let grains=mix(vec3f(.312,.245,.198),vec3f(.665,.544,.428),pockets);
+ let brown=mix(grains,cl.rgb*vec3f(.919,.857,.792),.55);
+ let contact=mix(textureSampleLevel(worksite18,repeatSampler,uv*.931,2,lod-.57),
+                 textureSampleLevel(worksite18,repeatSampler,uv2*.957,2,lod-.57),steep);
+ let hue=clamp(contact.rgb/vec3f(.325,.288,.232),vec3f(.31),vec3f(1.61));
+ let color=mix(brown,contact.rgb*1.29,.34)*(.44+.56*hue)*(1.-.23*moist)*clamp(1.+(pockets-.55)*1.23,.53,1.32);
+ let occlude=s.albedo.x*(.73+.33*pockets)*(.93+.07*smoothstep(.018,.075,s.albedo.z));
+ return lit(s.point,nn,color,occlude,shade(s.point,n),.012+.017*moist);
+}
+@fragment fn bowlColor38(s:ChipOut)->@location(0) vec4f{
+ if(s.albedo.z<.0017){discard;}
+ return vec4f(soilSkin38(s).rgb,dot(f.fwd.xyz,s.point-f.eye.xyz));
+}
+@fragment fn captureBowl38(s:ChipOut)->@location(0) vec4u{
+ if(s.albedo.z<.0017){discard;}
+ return vec4u(pack4x8unorm(soilSkin38(s)),bitcast<u32>(dot(f.fwd.xyz,s.point-f.eye.xyz)),13u<<24u,0u);
+}
+
+// A packet carries a small neighborhood of grains. Project distinct
+// sub-centimetre grains with stable 3D offsets. Their radii, shading and
+// occlusion remain in world units even in close-up sensor views.
+struct Silt38 {
+ @builtin(position) position:vec4f, @location(0) coords:vec2f,
+ @location(1) ink:vec3f, @location(2) depth:f32, @location(3) sun:vec3f
+}
+@vertex fn sand38(@builtin(vertex_index) v:u32,d:Clod,@location(2) scatter:vec4f)->Silt38{
+ let corners=array<vec2f,4>(vec2f(-1,-1),vec2f(1,-1),vec2f(-1,1),vec2f(1,1));
+ let uv=corners[v%4u];
+ let seed=fract(d.tint.y*vec3f(2.37,23.23,13.13)+scatter.xyz*vec3f(.37,.59,.64));
+ let angle=d.tint.z+scatter.z*5.34;
+ let unit=orient(scatter.xyz+(.35*seed-.175)*(1.-scatter.w),angle);
+ let grounded=d.tint.w<0.;
+ let local=vec3f(unit.xy,unit.z*select(1.25,.26,grounded));
+ let p=d.center.xyz+local*(abs(d.tint.w)*d.center.w*5.4);
+ let exposed=select(1.,smoothstep(.33,.51,-d.tint.w),grounded&&v>=16u);
+ let r=d.center.w*scatter.w*(.78+.58*seed.x)*exposed;
+ let o=p+r*(uv.x*f.right.xyz+uv.y*(.78+.24*seed.z)*f.up.xyz);
+ let sl=f.sunvp*vec4f(p,1);
+ let st=sl.xyz/sl.w;
+ let sun=textureSampleCompareLevel(depthMap,shadeSampler,vec2f(.5+.5*st.x,.5-.5*st.y),st.z-.00031);
+ let beam=vec3f(dot(f.light.xyz,f.right.xyz),dot(f.light.xyz,f.up.xyz),-dot(f.light.xyz,f.fwd.xyz));
+ let tone=d.tint.x*(.74+.44*seed.y);
+ let earth=mix(vec3f(.431,.295,.192),vec3f(.611,.451,.308),seed.z)*tone*(1.-.31*f.wx.x);
+ return Silt38(f.vp*vec4f(o,1),uv,earth,dot(f.fwd.xyz,p-f.eye.xyz),beam*sun);
+}
+fn sandColor38(s:Silt38)->vec4f{
+ let r=dot(s.coords,s.coords);
+ if(r>1.){discard;}
+ let n=vec3f(s.coords,sqrt(max(0.,1.-r)));
+ let sun=clamp(.33*length(s.sun)+.67*dot(n,s.sun),0.,1.)*(1.-.74*f.wx.z);
+ let light=mix(vec3f(.556,.584,.645),vec3f(.78,.794,.802),f.wx.z)+vec3f(.69,.594,.47)*sun;
+ return vec4f(s.ink*light*(1.-.104*r),s.depth);
+}
+@fragment fn silk38(s:Silt38)->@location(0) vec4f{return sandColor38(s);}
+@fragment fn captureSand38(s:Silt38)->@location(0) vec4u{
+ return vec4u(pack4x8unorm(vec4f(sandColor38(s).rgb,1.)),bitcast<u32>(s.depth),13u<<24u,0u);
 }

@@ -148,7 +148,7 @@ export function createRigPose7(machine){
    matrices[n+14]=roller?pz+az*(-cx)+dz*(-cz):pz;
  }
  function update({x=0,y=0,z=0,yaw=0,pitch=0,roll=0,slew=0,leftDistance=0,rightDistance=0,
-                   q=restQ,pins,links,bucketKg=0,lift=.20,tilt=0}={}){
+                   q=restQ,pins,links,bucketKg=0,dynamicSoil38=false,lift=.20,tilt=0}={}){
   const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch),cr=cos(roll),sr=sin(roll);
   const X=[cy*cp,sy*cp,sp],Y=[cy*sp*sr-sy*cr,sy*sp*sr+cy*cr,-cp*sr],Z=cross(X,Y);
   const P=[x,y,z];
@@ -188,9 +188,9 @@ export function createRigPose7(machine){
     const A=mad(mul(U,cos(angle)),Z,sin(angle)),B=cross(A,V);
     basis([2,6,4][i],A,V,B,pivot);
     if(i===2){
-     // Scale all dimensions together so displayed volume follows retained mass.
-     // Keep the heel registered to the inside of the curved liner.
-     const k=Math.cbrt(Math.min(1,Math.max(.000000000001,bucketKg/1500)));
+     // Slot 5 is the legacy baked load. The live solver draws its moving
+     // free surface with the terrain. Park the old mesh inside the liner.
+     const k=dynamicSoil38?.0001:Math.cbrt(Math.min(1,Math.max(.000000000001,bucketKg/1500)));
      basis(5,mul(A,k),mul(V,k),mul(B,k),mad(mad(pivot,A,.607*(1-k)),B,.693*(1-k)));
     }
     pivot=mad(pivot,A,[5.7,2.9,1.35][i]);

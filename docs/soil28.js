@@ -8,10 +8,11 @@ export const plan28=Object.freeze({
 const finish=22*240,bladeAt=12.7*240,backAt=19.9*240;
 const shots=[
  [0,'reach','Reach across the ridge'],
- [2.30,'cut','Watch the soil break around the teeth'],
+ [2.30,'cut','Draw soil over the teeth'],
  [5.45,'lift','Carry the load'],
- [9.30,'pour','Spill the load ahead of the blade'],
- [12.70,'push','Pick up the loose fill'],
+ [9.30,'pour','Tip the bucket'],
+ [11.50,'settle','Watch the soil settle'],
+ [13.22,'push','Pick up the loose fill'],
  [15.55,'wedge','Push through the ridge'],
  [19.65,'grade','Lift the blade and reverse']
 ];
@@ -53,18 +54,30 @@ export function soil28(y){
    const [x,a,z]=e.tip, [b,l,h]=d.tip;
    switch(i){
      case 0:return pose([4.6-1.7*u,-16.85+1.45*u,5.55-1.2*u],[-3.11+.71*u,-7.24,2.68-.21*u],.356);
-     case 1:return pose([.43-2.22*u,-11.16+.75*u,2.68+.06*u],[.39+.64*x,a-.23,1.35+.38*(z-.9)],.295);
+     case 1:{
+       // Lead into the cut looking into the shell, then let the curl
+       // carry the loaded bucket upwards across the shot.
+       const v=(y.clock/4-220)/100;
+       return pose([-.74-1.54*v,-10.18+.08*v,2.60+.57*v],[x-.018+.31*u,a-.23,z+.50-.14*v],.289)
+     }
      case 2:return pose([4.42-.70*u,-10.50+5.7*u,3.91+1.71*u],[-3.45+.40*(x+1),-7.3+.60*(a+7.3),2.76],.363);
-     case 3:return pose([-1.79+.41*u,-6.92+.58*u,2.71+.32*u],[-3.37+.68*(x+3.3),-1.24+.55*(a+1.4),2.02+.82*(z-2.2)],.413);
-     case 4:return pose([3.75-1.68*u,-5.35-.77*u,3.35+.78*u],[b-1.73,l,1.51],.349);
-     case 5:return pose([b+2.20-.31*u,l-4.56+.87*u,2.5+.88*u],[b-.13,l-.61,1.37+h*.57],.285);
+     case 3:{
+       const v=(y.clock/4-636)/102;
+       return pose([-2.20+.48*v,-5.41+.52*v,2.63+.22*v],[x-.09,a-.05,z+.08-.54*v],.345)
+     }
+     case 4:return pose([-1.18-.25*u,1.7+.11*u,1.42+.24*u],[-3.18+.33*u,-.67+.4*u,.80-.10*u],.309);
+     case 5:return pose([3.75-1.68*u,-5.35-.77*u,3.35+.78*u],[b-1.73,l,1.51],.349);
+     case 6:return pose([b+2.20-.31*u,l-4.56+.87*u,2.5+.88*u],[b-.13,l-.61,1.37+h*.57],.285);
      default:return pose([4.18+1.76*u,-7.56-1.12*u,7.13+4.91*u],[-.85-.27*u,-1.42-1.69*u,.70],.407)
    }
  }
  function detail(){
    const k=y.clock;
-   if(k<9.3*240)return 'Excavator   /   '+fmt(e.bucketKg)+' in the bucket';
-   if(k<bladeAt)return 'Excavator   /   '+fmt(e.placedKg)+' placed';
+   // Keep the measurement tied to the shot. The blade starts moving
+   // just before the camera leaves the last grains on the landing pile.
+   if(k<shots[3][0]*240)return 'Excavator   /   '+fmt(e.bucketKg)+' in the bucket';
+   if(k<shots[4][0]*240)return fmt(e.bucketKg)+' in bucket   /   '+fmt(e.airKg)+' falling';
+   if(k<shots[5][0]*240)return fmt(e.airKg)+' falling   /   '+fmt(e.placedKg)+' placed';
    if(k<backAt)return 'Bulldozer   /   '+(Math.abs(d.forceN)/1000).toFixed(1)+' kN at the blade';
    return 'Bulldozer   /   '+(bladeN/1000).toFixed(1)+' kN peak resistance'
  }
@@ -82,6 +95,6 @@ export function soil28(y){
      wedgePeakKg:round(wedgeKg),bladePeakKN:round(bladeN/1000),peakParticles:mpm,peakMassErrorKg:round(peakError),
      gpuPasses:e.gpuPasses,gpuFallbacks:e.gpuFallbacks,shot:shots[index()][1],done:y.clock>=finish}
  }
- return {command,pose:()=>[1,2,3,5].includes(index())?lens34(camera(),index()===1?.31:.184):camera(),report,crew:false,get done(){return y.clock>=finish},
+ return {command,pose:()=>[1,2,3,4,6].includes(index())?lens34(camera(),index()===1?.086:index()===4?.065:.158):camera(),report,crew:false,get done(){return y.clock>=finish},
   get shot(){return shots[index()][1]},get title(){return shots[index()][2]},get detail(){return detail()}}
 }

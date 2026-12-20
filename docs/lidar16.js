@@ -166,7 +166,7 @@ export function lidarSnapshot16(y,unit='B',profile='field'){
  const surface=y.earth.heights.slice(),offset=y.truck.road?.offsets;
  if(offset)for(let i=0;i<surface.length;i++)surface[i]+=offset[i];
  const {seed,district,lots,site}=y.plan;
- const rig='x y z yaw pitch roll slew leftDistance rightDistance q pins links lift tilt bucketKg';
+ const rig='x y z yaw pitch roll slew leftDistance rightDistance q pins links lift tilt bucketKg dynamicSoil38';
  const extinction=.001+.014*(y.weather?.fog||0)+.003*(y.weather?.rain||0);
  const rear19=t.speed<-.015||t.phase==='return'||y.fleet.nav?.routes?.[unit]?.direction<0;
  const recovery=y.fleet.nav?.recovery21;
@@ -184,10 +184,12 @@ export function lidarSnapshot16(y,unit='B',profile='field'){
  const inspect21=(rear19&&Math.abs(t.speed)<.04&&mobile?.state==='verifying'&&!tool?.active)||unit==='B'&&rear19&&t.phase==='return'&&Math.abs(t.speed)<.04&&
    recovery?.state==='verifying'&&recovery.rescans>=5&&!recovery.requested&&!t.sweeper21?.active;
  return {tick:y.clock,spalls23,inspect21:!y.field23&&inspect21,blade21:tool?.active?{...tool}:null,unit,profile,rear19,vehicleId:cal.vehicleId,worldFromSensor,extinction,origin,yaw:t.yaw,pitch:t.pitch,roll:t.bodyRoll,truck2,truck,surface,parts,
-  plan:{seed,district,lots:lots.map(l=>({...l,site:{...l.site}})),site:{...site}},
+  enabled38:[!!y.truck.enabled,!!y.truck2.enabled,!!y.grader.enabled],
+  plan:{seed,district,fleet:+!!y.fleet.enabled,lots:lots.map(l=>({...l,site:{...l.site}})),site:{...site}},
   flakes34:y.cranes.map(p=>p.grains?.length?p.grains.slice():null),
   bodies:y.cranes.map((p,i)=>lots[i].street&&!p.state.broken?null:p.bodies.slice()),
   excavator:scalar(y.earth.excavator,rig),dozer:scalar(y.earth.dozer,rig),
+  fill38:y.earth.fill38?.[0]>.025?y.earth.fill38.slice():null,
   crane:scalar(y.crane.state,'slew angle tip ball cable trackLeft trackRight carrierPitch carrierRoll'),
   grader:scalar(y.grader,'x y z yaw pitch roll spin bladeLift bladeYaw bladeRoll steer wheelZ'),
   obstacles:(y.fleet.nav?.obstacles||[]).map(({kind,x,y,r,h,z,hx,hy,yaw},i)=>({
@@ -215,7 +217,7 @@ export function createLidar16(unit='B',options={}){
   if(typeof Worker==='undefined'||options.local){
    local=import('./lidar16-ray.js').then(m=>m.makeRaycaster16(options));return
   }
-  worker=new Worker(new URL('./lidar16-worker.js?v=impact1',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./lidar16-worker.js?v=flow1',import.meta.url),{type:'module'});
   worker.onmessage=({data:{k,scan,error,native}})=>finish(k,scan,error,native);
   worker.onerror=e=>{
    e.preventDefault();for(const k of pending.keys())finish(k,null,e.message||'LiDAR worker failed');
@@ -232,6 +234,7 @@ export function createLidar16(unit='B',options={}){
    if(worker)try{
     const arrays=[frame.truck,frame.truck2,frame.parts,frame.surface,...frame.bodies.filter(Boolean),...frame.flakes34.filter(Boolean)];
     if(frame.spalls23)arrays.push(frame.spalls23);
+    if(frame.fill38)arrays.push(frame.fill38);
     worker.postMessage({k,frame},arrays.map(a=>a.buffer))
    }catch(e){finish(k,null,e)}
    else local.then(cast=>{

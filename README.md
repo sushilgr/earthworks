@@ -25,7 +25,7 @@ The [guided tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) move
 
 [Watch the soil comparison](https://sushilgr.github.io/earthworks/soil.html) or [run the live earthmoving demo](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick).
 
-Clumps break beside the [bucket teeth](https://sushilgr.github.io/earthworks/update.html#soil) and fall in separate streams as the bucket tips. At the [dozer blade](https://sushilgr.github.io/earthworks/update.html#materials), finer grains tumble down the mound and a little dust drifts away. Press **X** for slow motion or **T** to take over with the current load.
+Watch the [bucket teeth](https://sushilgr.github.io/earthworks/update.html#soil) as the excavator cuts into the ridge. Dirt rolls in over the edge and settles into the curved base. When the operator tips the bucket, fine grains stream out, scatter and [slide down the pile](https://sushilgr.github.io/earthworks/soil.html#settle). The [dozer](https://sushilgr.github.io/earthworks/update.html#materials) pushes the same soil. Press **X** for slow motion or **T** to take over with the current load.
 
 The [30-second film](https://sushilgr.github.io/earthworks/update.html) puts two versions of the same strike side by side. Watch the crack above the ball, then follow the support under the next floor. Small chips separate from the face, larger sections hang together and a second break can happen on landing. Switch the live tour from **Brick** to **Concrete** to try the same crane inputs on a stronger wall.
 
