@@ -1,7 +1,7 @@
 // CPU geometry traversal for the roof scanner, independent of every image
 // pass. Two-level BVH: immutable local triangles, live rigid instances. The
 // deformable bed uses exact cell traversal with the renderer's triangle split.
-import {calibration16,scannerCalibration17,appendLidarHead16,proximity19,frontProximity19,inspection21} from './lidar16.js?v=flow1';
+import {calibration16,scannerCalibration17,appendLidarHead16,proximity19,frontProximity19,inspection21} from './lidar16.js?v=blade1';
 import {buildYard} from './yard.js';
 import {partitionYard} from './district.js';
 import {createPhysics} from './physics.js?v=impact1';
@@ -103,8 +103,9 @@ import {bindStreet} from './street_skin.js';
 import {dress22} from './edge22.js';
 // The roof scanner sees the same retained surface in the bucket joint.
 // Use the actual grid, without optical texture relief or separate grains.
-function bowl38(p){
- const raw=new Float32Array(24*16*18);
+function soilSurface(p,blade=false){
+ const w=blade?21:25,h=blade?32:17,offset=blade?240:8;
+ const raw=new Float32Array((w-1)*(h-1)*18);
  let n=0;
  function add(a,b,c){
    if(Math.max(p[a+3],p[b+3],p[c+3])<=.003)return;
@@ -112,8 +113,8 @@ function bowl38(p){
    raw[n++]=p[b];raw[n++]=p[b+1];raw[n++]=p[b+2];
    raw[n++]=p[c];raw[n++]=p[c+1];raw[n++]=p[c+2]
  }
- for(let j=0;j<16;j++)for(let i=0;i<24;i++){
-   const a=8+4*(i+j*25),b=a+4,c=a+100,d=c+4;
+ for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){
+   const a=offset+4*(i+j*w),b=a+4,c=a+4*w,d=c+4;
    if((i+j)%2){add(a,c,b);add(b,c,d)}
    else {add(a,c,d);add(a,d,b)}
  }
@@ -397,7 +398,8 @@ export async function makeRaycaster16({read,native=true}={}){
   if(active[q.unit==='A'?1:0])scene.add(headMesh,q.unit==='A'?q.truck2:q.truck,0,9,q.unit==='A'?2:1);
   const arm=exc.update(q.excavator);
   scene.actor(vehicle[0],arm,6,1);
-  if(q.fill38)scene.add(bowl38(q.fill38),arm,4*16,13,0);
+  if(q.blade39)scene.add(soilSurface(q.blade39,true),world,0,13,0);
+  if(q.fill38)scene.add(soilSurface(q.fill38),arm,4*16,13,0);
   scene.actor(vehicle[1],doz.update(q.dozer),7,1);
   scene.actor(vehicle[2],crane.update(q.crane),8,1,plan.site);
   if(active[2]){grader.update(q.grader);scene.actor(vehicle[3],grader.matrices,10,1)}

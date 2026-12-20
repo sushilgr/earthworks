@@ -5,7 +5,7 @@ import {recorder} from './recorder15.js';
 import {makeRenderer} from './renderer.js';
 import {createCity35} from './physics.js';
 import {createEarth} from './earth.js';
-import {priorSoil} from './storage28.js';
+import {priorSoil,flowSoil} from './storage28.js';
 import {createSoilBed} from './soil_bed.js';
 import {openingBed22} from './frames22.js';
 import {atlas} from "./atlas.js";
@@ -32,7 +32,8 @@ const feature=params.has('showcase'),tour=!feature&&params.has('tour'),lab=!feat
 if(tour)document.body.classList.add('show27','directed27');
 if(feature)document.body.classList.add('show27');
 const stress=trial&&params.has('pile');
-const soilOnly=tour&&!trial&&params.get('tour')==='soil';
+const bladeOnly=tour&&!trial&&params.get('tour')==='blade';
+const soilOnly=bladeOnly||tour&&!trial&&params.get('tour')==='soil';
 const fromURL=normalize(soilOnly?terrainTour37(params.get('wall')):tour?materialTour34(params.get('wall')):lab?{...city28,...Object.fromEntries(params),contract:1,fleet:1,clearance:1,haul:1}:play?{district:1,look:'dappled',...Object.fromEntries(params),contract:0}:feature?{contract:1,clearance:1,haul:1,fleet:1,lot:1,district:1,look:'dappled',weather:'fronts',front:1729}:stress?{terrain:3,floors0:3,floors1:3,floors2:3,bays0:3,bays1:3,bays2:3,material0:1,material1:1,material2:1}:Object.fromEntries(params));
 let stressHits=0;
 function stressContact(){
@@ -55,7 +56,7 @@ const [r,craneModule,earthBytes35]=await Promise.all([
     if(!failed)txt('error',n<32?'Preparing surfaces · '+n+' of 32 layers':'Preparing materials and lighting…')
  }),
  loadBinary35('./physics.wasm?v=impact1').then(b=>WebAssembly.compile(b)),
- loadBinary35(priorSoil?'./earth-impact.wasm?v=soil1':'./earth.wasm?v=flow1')
+ loadBinary35(priorSoil?'./earth-impact.wasm?v=soil1':flowSoil?'./earth-flow.wasm?v=blade1':'./earth.wasm?v=blade1')
 ]);
 let ceiling20=params.has('study21')||params.get('quality')==='detail'?1:params.get('quality')==='light'?.72:.88;
 r.setScale(ceiling20);
@@ -244,7 +245,7 @@ function actions(){
  }
  if(yard.active===2)return {travel:axis('i','k'),steer:axis('j','l'),brake:keys.has('g'),luff:axis('q','a'),winch:axis('w','s'),slew:axis('o','u'),trigger:keys.has('f')||latched};
  const guide=keys.has('f')&&![...keys].some(k=>k!=='f'&&k!=='shift');
- return {auto:guide,holdCycle:true,throttle:axis('w','s'),steer:axis('d','a'),slew:axis('e','q'),boom:axis('i','k'),stick:axis('l','j'),curl:axis('o','u'),lift:axis('i','k'),tilt:axis('l','j')}
+ return {auto:guide,holdCycle:true,throttle:axis('w','s'),steer:axis('d','a'),slew:axis('e','q'),boom:axis('i','k'),stick:axis('l','j'),curl:axis('o','u'),lift:axis('i','k'),tilt:earth.blade39?axis('j','l'):axis('l','j')}
 }
 const kg=n=>Math.round(n).toLocaleString('en-US'),fmt=n=>n.toFixed(1);
 function hud(){
@@ -595,7 +596,7 @@ function trialEnded20(){
 function loop(t){
  if(failed||finished)return;
  const modal=!!document.querySelector('dialog[open]');
- if(resetting||modal||document.hidden){then=0;requestAnimationFrame(loop);return}
+ if(resetting||modal||document.hidden||bladeOnly&&film?.transition){then=0;requestAnimationFrame(loop);return}
  if(trial&&!sample&&t>=warm)startTrial(t);
  const dt=then?t-then:0;then=t;
  // Keep the wheel, blade, cab and automated paths on the same display cadence.
@@ -753,10 +754,16 @@ sounds();yard.restoring25=true;await warm20();yard.restoring25=false;earth.readb
 if(play||lab||tour)entry28({y:yard,lab,notify,refresh(){dirty=true;hud()}});
 if(tour){
  const qa28=null;
- film=tour28({y:yard,soilOnly,pause,paused:()=>paused,sound:()=>voiced,toggle:()=>$('sound').onclick(),
+ film=tour28({y:yard,soilOnly,bladeOnly,pause,paused:()=>paused,sound:()=>voiced,toggle:()=>$('sound').onclick(),
    async reset(p){await regenerate(p,false,true);acc=0;then=0;drawAt=0},
    handoff(){choose(yard.active);pause(true);dirty=true;history.replaceState(null,'',address(yard.plan));notify('You have control · Space to resume · C to build')},
    refresh(){dirty=true;hud()},finished:qa28?.done});
+ if(bladeOnly){
+   txt('loading','Preparing the blade pass…');
+   txt('error','Running the excavator cut and pour');
+   await film.prepareBlade();
+   drawAt=yard.clock;acc=0;then=0
+ }
  if(qa28)audit27=(t,p)=>qa28.draw(t,p,film.phase);
  pause(!soilOnly||matchMedia('(prefers-reduced-motion: reduce)').matches||params.has('paused'));hud();redraw();
  if(soilOnly){

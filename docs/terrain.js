@@ -1,3 +1,4 @@
+import {BladeSkin39,meshHeightAt} from './blade39.js';
 import {BucketSkin38} from './bucket38.js';
 // Earthworks • phase 8. Distances are metres, the material audit lives in the solver.
 // Geometry is indexed once. A changed bed needs two scalar buffers, no CPU meshing.
@@ -66,20 +67,7 @@ export function surfaceAt(heights,x,y){
  return -.02+(z+.02)*smooth((EDGE-Math.max(Math.abs(x),Math.abs(y)))/.84);
 }
 
-// Match the exact alternating triangle split and the per-vertex apron taper.
-// Pointer hits follow the surface a player can see, including steep cell edges.
-export function meshHeightAt(heights,x,y,offsets){
- if(!heights||Math.max(Math.abs(x),Math.abs(y))>=EDGE)return -.02;
- const u=x/CELL+100,v=y/CELL+100,i=Math.min(199,Math.floor(u)),j=Math.min(199,Math.floor(v));
- const a=u-i,b=v-j,k=i+N*j;
- const at=(index,ix,iy)=>{
-  const margin=Math.min(ix,iy,200-ix,200-iy);const h=heights[index]+(offsets?offsets[index]:0);
-  return margin>=6?h:-.02+(h+.02)*smooth(margin/6);
- };
- const l=at(k,i,j),r=at(k+1,i+1,j),s=at(k+N,i,j+1),t=at(k+N+1,i+1,j+1);
- if((i+j)&1)return a>b?l+(r-l)*a+(t-r)*b:l+(t-s)*a+(s-l)*b;
- return a+b<1?l+(r-l)*a+(s-l)*b:t+(s-t)*(1-a)+(r-t)*(1-b);
-}
+export {meshHeightAt} from './blade39.js';
 
 // The pad distances integrate both travel and belt slip. Paint the imprint in world
 // coordinates only while the belts move. New cuts or a covering layer suppress it.
@@ -221,7 +209,7 @@ export function chipShape(){
 // A single instanced mesh with a craggy core and five embedded lobes.
 // Large pieces get the full silhouette. Small freshly
 // broken particles use the first faces only; the simulation is unchanged.
-const MAX_GRAINS=2160;
+const MAX_GRAINS=3156;
 export function grainShape37(){
  const template=chipShape(),out=[];
  function body(x,y,z,rx,ry,rz,angle){
@@ -271,10 +259,11 @@ function freePackets38(a,n){
 }
 export class SoilDetails {
  constructor(){
-  this.skin=new BucketSkin38();this.sand=new Float32Array(8320*8);this.specks=0;this.large=0;this.medium=0;
+  this.roll=new BladeSkin39();this.skin=new BucketSkin38();this.sand=new Float32Array(8320*8);this.specks=0;this.large=0;this.medium=0;
   this.clusters=new Float32Array(MAX_GRAINS*12);this.clusterCount=0;
   this.rocks=new Float32Array(8*ROCKS);this.fog=new Float32Array(8*CLOUD);
   this.puffs=Array.from({length:CLOUD},()=>({active:false}));
+  this.reference=new Float32Array(COUNT);
   this.pebbles=[];const rand=rng(1162);
   for(let k=0;k<175;k++){
    const x=25*(rand()-.5),y=25*(rand()-.5),s=.15+.58*rand(),num=3+Math.floor(6*rand());
@@ -288,7 +277,7 @@ export class SoilDetails {
   this.reset();
  }
  reset(){
-  this.skin.visible=false;this.free38=this.specks=0;this.clusterCount=0;this.fixedCount=-1;this.rand=rng(51179);this.cursor=0;this.rocksUsed=this.dustUsed=0;
+  this.roll.visible=false;this.skin.visible=false;this.free38=this.specks=0;this.clusterCount=0;this.fixedCount=-1;this.rand=rng(51179);this.cursor=0;this.rocksUsed=this.dustUsed=0;
   this.previous=Object.create(null);this.oldFill=this.land=0;this.impact=null;
   for(const o of this.puffs)o.active=false;
  }
@@ -303,6 +292,41 @@ export class SoilDetails {
   o.t=0;o.life=.54+r()*.72;o.scale=size*(.53+.75*r());o.rot=r()*6.28;
   o.alpha=(.14+.105*r())*force;o.shade=.35+.59*r();o.seed=r()*12;o.active=true;
  }
+ // Finer aggregates remain exposed where the moving front deposits
+ // new soil. Anchor each patch in yard space, bury it under the next
+ // pass, and fade it with the local thickness if the bank is cut away.
+ // The deterministic sample order and cap keep revisits independent
+ // of display cadence, including a resumed shift.
+ bank(p,bed){
+   const f=p.blade39,a=this.clusters,b=this.reference;
+   if(!f||f[1]<1)return;
+   const nx=f[13],ny=f[14],limit=Math.min(this.clusterCount+1024,MAX_GRAINS);
+   const n=1/Math.max(.001,Math.hypot(nx,ny));
+   for(let k=227,step=0;step<13467&&this.clusterCount<limit;step++,k=(k+13139)%COUNT){
+     const h=p.heights[k]-b[k];
+     if(h<.034||k<6*N||k>195*N||k%N<6||k%N>194)continue;
+     const x=(k%N-100)*CELL,y=((k/N|0)-100)*CELL;
+     const u=x-f[10],v=y-f[11],s=(u*nx+v*ny)*n,t=(v*nx-u*ny)*n;
+     const clear=Math.max(Math.abs(s-.37)-.79,Math.abs(t)-2.05);
+     const hidden=f[0]>.09?Math.min(1,f[0]/36)*cap(0,1,1-clear*3):0;
+     if(hidden>.995)continue;
+     const gain=cap(0,1,(h-.034)*6)*(1-hidden);
+     let seed=Math.imul(k^1548873,0x7feb352d)>>>0;
+     const count=2+(seed>>>29);
+     for(let j=0;j<count&&this.clusterCount<limit;j++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const X=x+((seed&255)-127.5)*.00103,Y=y+(((seed>>8)&255)-127.5)*.00103;
+        const r=(.007+.0195*((seed>>>16)/65536)**2.5)*gain;
+        if(r<.0038)continue;
+        const angle=(seed>>>9)*.000000375;
+        const q=this.clusterCount++*12;
+        a[q]=X;a[q+1]=Y;a[q+2]=meshHeightAt(bed,X,Y)-r*.054;a[q+3]=r;
+        a[q+4]=0;a[q+5]=0;a[q+6]=Math.sin(angle);a[q+7]=Math.cos(angle);
+        a[q+8]=(seed&65535)/65536;a[q+9]=.91+.28*((seed>>>4)&255)/255;
+        a[q+10]=.22;a[q+11]=.17
+     }
+   }
+ }
  advance(p,dt,bed=p.heights,refresh=true){
   const s=p.state,marks=p.marks,pts=p.particles;
   this.rocksUsed=0;this.dustUsed=0;
@@ -311,7 +335,9 @@ export class SoilDetails {
   if(this.clusterCount)this.clusters.set(layer.chunks.subarray(0,this.clusterCount*12));
   this.specks=layer?.specks||0;
   if(this.specks)this.sand.set(layer.sand.subarray(0,this.specks*8));
+  this.roll.update(p.blade39,bed,meshHeightAt);
   this.skin.update(p.excavator||s,p.fill38,this);
+  this.bank(p,bed);
   this.free38=freePackets38(this.sand,this.specks);
   this.medium=bands37(this.clusters,this.clusterCount,.013);
   this.large=bands37(this.clusters,this.medium,.021);
@@ -484,7 +510,7 @@ function trackWriter(q,texture,prints,stats){
 }
 
 export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',worksite){
- const response=await fetch(new URL('./terrain.wgsl?v=flow1',import.meta.url));
+ const response=await fetch(new URL('./terrain.wgsl?v=blade1',import.meta.url));
  if(!response.ok)throw Error('Missing terrain shader');
  const module=dev.createShaderModule({label:'Earthworks • deformable ground',code:(await response.text())+'\n'+(wet||await (await fetch(new URL('./wet16.wgsl?v=impact1',import.meta.url))).text())});
  const messages=(await module.getCompilationInfo()).messages.filter(v=>v.type==='error');
@@ -542,16 +568,19 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
    primitive:{topology:'triangle-list',cullMode:transparent||entry==='sand38'?'none':'back'},multisample:{count:shadow||capture?1:aa},
    depthStencil:{format:shadow?'depth32float':'depth24plus',depthWriteEnabled:!transparent,depthCompare:'less',depthBias:shadow?2:0,depthBiasSlopeScale:shadow?1.55:0}});
  }
- const [field,fieldD,chip,chipD,plume,fieldSensor,chipSensor,crumb,crumbD,crumbSensor,bowl,bowlD,bowlSensor,sand38,sandSensor]=await Promise.all([build('bed','earth'),build('bedD','',[],true),
+ const [field,fieldD,chip,chipD,plume,fieldSensor,chipSensor,crumb,crumbD,crumbSensor,bowl,bowlD,bowlSensor,roll39,rollCapture,sand38,sandSensor]=await Promise.all([build('bed','earth'),build('bedD','',[],true),
   build('chunk','clod',[perInstance,triangle]),build('chunkD','',[perInstance,triangle],true),build('plume','haze',[perInstance],false,true),
   build('bed','captureEarth'),build('chunk','captureClod',[perInstance,triangle]),
   build('grain37','clod',[grainSlot,triangle]),build('grain37D','',[grainSlot,triangle],true),
   build('grain37','captureClod',[grainSlot,triangle]),
   build('bowl38','bowlColor38',[loadSlot]),build('bowlD38','',[loadSlot],true),
-  build('bowl38','captureBowl38',[loadSlot]),build('sand38','silk38',[perInstance,sandSlot]),
+  build('bowl38','captureBowl38',[loadSlot]),
+  build('roll39','earth',[loadSlot]),build('roll39','captureRoll39',[loadSlot]),build('sand38','silk38',[perInstance,sandSlot]),
   build('sand38','captureSand38',[perInstance,sandSlot])]);
  const prints=new Imprints(),details=new SoilDetails();
  const sandBuffer=buffer(details.sand.byteLength,B.VERTEX);
+ const rollBuffer=buffer(details.roll.mesh.byteLength,B.VERTEX);
+ const rollFaces=buffer(details.roll.idx.byteLength,B.INDEX,details.roll.idx);
  const loadBuffer=buffer(details.skin.mesh.byteLength,B.VERTEX);
  const loadFaces=buffer(details.skin.idx.byteLength,B.INDEX,details.skin.idx);
  const budget21={bufferBytes:0,bufferWrites:0,textureBytes:0,textureWrites:0,staticBedFrames:0};
@@ -594,7 +623,7 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
   const origin=multi?p.excavator:s;
   const reset=lastRoad!==road||epoch!==(road?.epoch??-1)||lastWorld!==p||gen!==origin.generation||(!multi&&machine!==s.machine)||origin.time<time||time<0;
   if(reset){
-   lastWorld=p;gen=origin.generation;machine=s.machine;prints.reset();details.reset();
+   lastWorld=p;gen=origin.generation;machine=s.machine;prints.reset();details.reset();details.reference.set(p.heights);
    lastRoad=road;epoch=road?.epoch??-1;
    if(road){
      view??=new Float32Array(COUNT);
@@ -661,7 +690,8 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
   track.flush();
   details.advance(p,reset?0:cap(0,.12,dt||0),current,changed);
   if(road?.fines?.dirt)for(const o of road.fines.dirt.clods){
-   if(!o.r)continue;
+   // The blade flow already emits contact-driven grains for this cut.
+   if(!o.r||(p.blade39&&o.atBlade))continue;
    const t=o.tone;
    details.piece(o.x,o.y,o.z,o.r,t*(o.rock?.51:.405),t*(o.rock?.448:.28),t*(o.rock?.369:.186),o.a)
   }
@@ -669,6 +699,10 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
    if(!(chip.r>0))continue;
    const red=Math.sin((chip.seed??chip.yaw)*5.18)>.66,tone=.87+.16*Math.cos((chip.seed??chip.yaw)*3.51);
    details.piece(chip.x,chip.y,chip.z,chip.r,tone*(red?.53:.49),tone*(red?.315:.443),tone*(red?.245:.391),chip.yaw);
+  }
+  if(details.roll.visible){
+   q.writeBuffer(rollBuffer,0,details.roll.mesh);
+   budget21.bufferBytes+=details.roll.mesh.byteLength;budget21.bufferWrites++
   }
   if(details.skin.visible){
    const b=details.skin.mesh;
@@ -690,7 +724,14 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
   }
  };
  function paint(pass,shadow,capture=false){
-  pass.setPipeline(capture?fieldSensor:shadow?fieldD:field);pass.setBindGroup(1,shadow?depthGroup:colorGroup);
+  pass.setBindGroup(1,shadow?depthGroup:colorGroup);
+  // Fill depth on the raised strip first. Avoid evaluating the full
+  // terrain material again behind the rolling front in a close-up.
+  if(details.roll.visible){
+   pass.setPipeline(capture?rollCapture:shadow?bowlD:roll39);
+   pass.setVertexBuffer(0,rollBuffer);pass.setIndexBuffer(rollFaces,'uint16');pass.drawIndexed(details.roll.idx.length)
+  }
+  pass.setPipeline(capture?fieldSensor:shadow?fieldD:field);
   pass.setIndexBuffer(index,'uint16');pass.drawIndexed(indices.length);
   if(details.skin.visible){
    pass.setPipeline(capture?bowlSensor:shadow?bowlD:bowl);
@@ -720,7 +761,7 @@ export async function createTerrain(dev,globalLayout,fmt,aa,shadowView,wet='',wo
   if(!details.dustUsed)return;
   pass.setPipeline(plume);pass.setBindGroup(1,colorGroup);pass.setVertexBuffer(0,cloud);pass.draw(6,details.dustUsed);
  }
- return {update,paint,dust,budget21,height:(x,y)=>meshHeightAt(current,x,y),get triangles(){return indices.length/3+(details.skin.visible?details.skin.idx.length/3:0)+10*details.free38+8*details.specks+60*details.large+40*details.medium+20*details.clusterCount+clod.length/9*details.rocksUsed+2*details.dustUsed},
+ return {update,paint,dust,budget21,height:(x,y)=>meshHeightAt(current,x,y),get triangles(){return indices.length/3+(details.roll.visible?details.roll.idx.length/3:0)+(details.skin.visible?details.skin.idx.length/3:0)+10*details.free38+8*details.specks+60*details.large+40*details.medium+20*details.clusterCount+clod.length/9*details.rocksUsed+2*details.dustUsed},
   get counts(){return {clumps:details.rocksUsed,crumbling:details.clusterCount,dust:details.dustUsed}},
-  destroy(){for(const b of [heights,marks,baseline,index,shape,rocks,cloud,gritMesh,grainBuffer,survey,maps,tracks,water,mantle19])b.destroy()}};
+  destroy(){for(const b of [heights,marks,baseline,index,shape,rocks,cloud,gritMesh,grainBuffer,rollBuffer,rollFaces,loadBuffer,loadFaces,sandBuffer,siltShape,siltIndex,survey,maps,tracks,water,mantle19])b.destroy()}};
 }

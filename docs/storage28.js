@@ -3,11 +3,13 @@ export const browserSaves=true;
 // A saved shift replays its command stream with the original solver.
 // Pin that pairing when opening a shift. The editor can rewrite the URL later.
 const query=new URLSearchParams(typeof location==='undefined'?'':location.search);
-export const priorSoil=query.has('lab')&&query.get('savedSoil')==='impact'&&
+const replay=query.has('lab')&&
  ['manual','auto','backup'].includes(query.get('resume25'))&&
  !['tour','play','showcase','benchmark'].some(k=>query.has(k));
-export function browserSlot(path='',body,previous=priorSoil){
- const prefix=(previous?'earthworks/rbd34/':'earthworks/soil36/')+location.pathname.replace(/[^/]*$/,'')+'/',read=key=>JSON.parse(localStorage.getItem(prefix+key)||'null');
+export const priorSoil=replay&&query.get('savedSoil')==='impact';
+export const flowSoil=replay&&query.get('savedSoil')==='flow';
+export function browserSlot(path='',body,previous=flowSoil?'flow':priorSoil){
+ const prefix=(previous===true?'earthworks/rbd34/':previous==='flow'?'earthworks/soil36/':'earthworks/blade39/')+location.pathname.replace(/[^/]*$/,'')+'/',read=key=>JSON.parse(localStorage.getItem(prefix+key)||'null');
  const slot=path.slice(1);
  if(slot&&!['manual','auto','backup'].includes(slot))throw Error('Unknown shift');
  const describe=v=>v&&({time:v.time,tick:v.tick,summary:v.summary});

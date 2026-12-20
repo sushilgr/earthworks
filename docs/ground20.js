@@ -55,7 +55,7 @@ export function ground20({soil,offsets,wetness,sample,write,earthOnly,seed}){
    const u=(a%N-100)*H,v=(Math.floor(a/N)-100)*H;
    const dx=(b%N-a%N)*H,dy=(Math.floor(b/N)-Math.floor(a/N))*H;
    o.x=u+.09*(rand()-.5);o.y=v+.09*(rand()-.5);o.z=top(a)+.025;
-   o.rock=type==='rock';o.r=.018+(o.rock?.064:.042)*rand();o.a=rand()*6.283;o.tone=.75+.42*rand();
+   o.atBlade=type==='blade';o.rock=type==='rock';o.r=.018+(o.rock?.064:.042)*rand();o.a=rand()*6.283;o.tone=.75+.42*rand();
    o.vz=(type==='track'?.54:1.07)+rand()*.92;
    o.vx=dx*4.904/o.vz+.31*(rand()-.5);o.vy=dy*4.904/o.vz+.31*(rand()-.5);
    o.age=0;o.landed=false;stats.clods++

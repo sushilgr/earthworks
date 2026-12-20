@@ -21,11 +21,15 @@ The [guided tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) move
 
 **On a phone or without WebGPU**, the silent films and the [recorded sensor explorer](https://sushilgr.github.io/earthworks/sensor28.html) run independently of the simulation.
 
-## Soil and impact update
+## At the blade
 
-[Watch the soil comparison](https://sushilgr.github.io/earthworks/soil.html) or [run the live earthmoving demo](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick).
+[Drive the bulldozer](https://sushilgr.github.io/earthworks/?tour=blade&wall=brick) · [Compare the two blade passes](https://sushilgr.github.io/earthworks/soil.html#blade) · [Watch the full dig and push](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick)
 
-Watch the [bucket teeth](https://sushilgr.github.io/earthworks/update.html#soil) as the excavator cuts into the ridge. Dirt rolls in over the edge and settles into the curved base. When the operator tips the bucket, fine grains stream out, scatter and [slide down the pile](https://sushilgr.github.io/earthworks/soil.html#settle). The [dozer](https://sushilgr.github.io/earthworks/update.html#materials) pushes the same soil. Press **X** for slow motion or **T** to take over with the current load.
+Watch soil climb the curved blade, fold over the crest and spill around the corners. As the machine backs away, the bank settles between two lower ridges. Press **I** to see the rolling mass and how much has escaped at each end. Try **X** for half speed.
+
+To shape the pile yourself, press **T**, then **Space**. Drive forward with **W** and briefly hold **J** or **L**. The lower corner leaves a larger ridge. Lift with **I** and reverse with **S** to leave the pile in place.
+
+The [excavator](https://sushilgr.github.io/earthworks/update.html#soil) delivers the soil for this pass. Dirt enters over the teeth, settles into the curved bucket and streams over the lip onto the same ground the dozer drives across.
 
 The [30-second film](https://sushilgr.github.io/earthworks/update.html) puts two versions of the same strike side by side. Watch the crack above the ball, then follow the support under the next floor. Small chips separate from the face, larger sections hang together and a second break can happen on landing. Switch the live tour from **Brick** to **Concrete** to try the same crane inputs on a stronger wall.
 
@@ -49,7 +53,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 Open [the local menu](http://127.0.0.1:8000/start.html). Use HTTP on loopback or HTTPS on a remote host so modules, workers and WebGPU can load. No build step or account is required.
 
-Saved shifts stay in this browser for this site. New shifts use separate slots. **Resume earlier shift** appears if you have a save from the impact update. It uses the original soil physics for that shift. Downloads go to your device. The app has no analytics or remote data collection service. The web host receives standard requests for site files.
+Saved shifts stay in this browser for this site. New shifts use separate slots. **Resume earlier soil shift** and **Resume impact shift** appear only for existing saves and load their original soil physics. Downloads go to your device. The app has no analytics or remote data collection service. The web host receives standard requests for site files.
 
 ## Guides
 

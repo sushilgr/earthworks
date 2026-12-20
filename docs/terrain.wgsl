@@ -51,7 +51,7 @@ fn guideBrush(p:vec3f,px:f32,base:vec3f)->vec3f{
 
 struct Surface {
  @builtin(position) pos:vec4f, @location(0) point:vec3f, @location(1) n:vec3f,
- @location(2) attributes:vec4f
+ @location(2) attributes:vec4f, @location(3) roll:vec4f
 }
 struct Clod {
  @location(0) center:vec4f, @location(1) tint:vec4f
@@ -85,7 +85,7 @@ fn groundPoint(i:u32)->vec3f{
  let n=normalize(vec3f(l-r,b-t,.28));
  let concavity=(l+r+b+t)*.25-level[i];
  let rough=clamp(concavity*6.55,-.075,.25);
- return Surface(f.vp*vec4f(p,1),p,n,vec4f(level[i]-initial[i],activity[i],rough,initial[i]));
+ return Surface(f.vp*vec4f(p,1),p,n,vec4f(level[i]-initial[i],activity[i],rough,initial[i]),vec4f(0.));
 }
 fn rand(v:vec2f)->f32{
  var p=fract(vec3f(v.xyx)*vec3f(.1031,.1030,.0973));
@@ -115,7 +115,8 @@ fn earthColor(s:Surface)->vec4f{
  let uv2=vec2f(.85*uv.x+.526*uv.y,-.526*uv.x+.85*uv.y);
  let medium=textureSample(mineral,repeatSampler,uv2*.194+vec2f(.16,.33));
  let near=textureSample(mineral,repeatSampler,uv*.519);
- let micro=textureSample(mineral,repeatSampler,uv2*1.91);
+ let motionUV=uv2+s.roll.xy;
+ let micro=textureSample(mineral,repeatSampler,motionUV*1.91);
  let impressions=textureSample(treads,repeatSampler,p.xy/28.+.5).rg;
  let drag=impressions.r;
  let tyre=impressions.g*(1.-smoothstep(.16,.24,abs(s.attributes.x)))*(1.-smoothstep(.07,.165,px));
@@ -225,14 +226,17 @@ fn earthColor(s:Surface)->vec4f{
  // 3 m survey of coarse aggregate, following cuts, runoff and machine
  // pressure. A rotated sample interrupts macro repetition. Keep fresh
  // clay exposed on the wall of a trench and between newly packed tyres.
- let mineralUV=uv2*vec2f(.342,-.342);
+ let mineralUV=motionUV*vec2f(.342,-.342);
  let mineralB=vec2f(mineralUV.y,-mineralUV.x)*1.19+vec2f(.376,.207);
+ // Give steep fresh faces a second, height-aware projection. The
+ // unmodified broad layer keeps the boundary with the pad continuous.
+ let oblique=mineralB+vec2f(.179,.333)*p.z;
  let gravelA=textureSampleBias(worksite18,repeatSampler,mineralUV,16,-.42);
- let gravelB=textureSampleBias(worksite18,repeatSampler,mineralB,16,-.42);
+ let gravelB=textureSampleBias(worksite18,repeatSampler,oblique,16,-.42);
  let nxA=textureSampleBias(worksite18,repeatSampler,mineralUV,17,-.38);
- let nxB=textureSampleBias(worksite18,repeatSampler,mineralB,17,-.38);
+ let nxB=textureSampleBias(worksite18,repeatSampler,oblique,17,-.38);
  let pockets=noise(.175*uv+vec2f(.31,.19)*broad);
- let seams=smoothstep(.42,.59,.53*pockets+.34*streak+.13*medium.b);
+ let seams=mix(smoothstep(.42,.59,.53*pockets+.34*streak+.13*medium.b),.58,.69*fill);
  let hsv=mix(gravelA,gravelB,seams);
  let detail=mix(nxA.xy-vec2f(.55,.545),vec2f(.545-nxB.y,nxB.x-.55),seams);
  let grainN=vec2f(dot(detail,vec2f(.85,.526)), dot(detail,vec2f(.526,-.85)));
@@ -241,6 +245,7 @@ fn earthColor(s:Surface)->vec4f{
  let grit=hsv.rgb*cutColor*(.906+.117*streak+.183*(gravel-.47))*(1.-.313*max(print,tyre));
  let fines=clamp(.63+dot(hsv.rgb,vec3f(.38,.34,.15)),.74,1.45);
  color=mix(color*fines,grit,crust);
+ color*=1.+s.roll.z;
  ao*=mix(1.,.662+.327*hsv.a,crust);
  n=normalize(mix(n,n0,.60*crust)+vec3f(grainN*(1.9*crust+.28)*(1.-.73*buff),0.));
  // The crushed concrete fraction moves with the solver, independent of tire ink.
@@ -389,6 +394,20 @@ struct Cloud {
 // travel with the flow, not with the camera. Heights are in metres.
 struct Load38 {
  @location(0) point:vec4f, @location(1) normal:vec4f, @location(2) uvw:vec4f
+}
+// A separate strip spans the region below grid resolution at the steel.
+// The whole bank shares its scanned albedo, contact darkening and normals.
+// Transport only the loose mineral detail with the measured surface speed.
+@vertex fn roll39(m:Load38)->Surface{
+ let p=m.point.xyz;
+ let st=clamp(vec2u(clamp(round(p.xy/.14+100.),vec2f(0.),vec2f(200.))),vec2u(0u),vec2u(200u));
+ let k=st.x+201u*st.y;
+ let strength=smoothstep(.0001,.042,m.point.w);
+ let a=vec4f(p.z-initial[k],max(activity[k],strength),.016,initial[k]);
+ return Surface(f.vp*vec4f(p,1.),p,m.normal.xyz,a,vec4f(m.uvw.xy,(m.normal.w-1.)*strength,m.point.w));
+}
+@fragment fn captureRoll39(s:Surface)->@location(0) vec4u{
+ return vec4u(pack4x8unorm(earthColor(s)),bitcast<u32>(dot(f.fwd.xyz,s.point-f.eye.xyz)),13u<<24u,0u);
 }
 @vertex fn bowl38(m:Load38)->ChipOut{
  return ChipOut(f.vp*vec4f(m.point.xyz,1),m.point.xyz,m.normal.xyz,vec3f(m.normal.w,m.uvw.w,m.point.w),m.uvw.xyz);

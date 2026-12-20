@@ -2,6 +2,12 @@
 
 For live play, use a desktop keyboard and pointer with a current WebGPU-capable browser such as Chrome. **Impact film · 30s**, **Watch trailer** and **Sensor explorer** work without WebGPU.
 
+Choose [Bulldozer pass](https://sushilgr.github.io/earthworks/?tour=blade&wall=brick) to start just as the blade reaches loose fill. The excavator prepares the ground while the site loads. Press **I** to see the force, rolling mass and cumulative spill from each end of the rolling layer. The last two numbers count material that has crossed a corner, including any dirt pushed twice.
+
+For a hands-on test, [start paused](https://sushilgr.github.io/earthworks/?tour=blade&wall=brick&paused=1), choose **Take control** and press **Space**. Use **W** to advance and **K** to lower the blade a little. Tap **J** to lower the left end or **L** to lower the right. Lift with **I** and back out with **S**. Compare the heights of the two ridges. Hold **Shift** while adjusting tilt for a smaller input.
+
+The [18-second comparison](https://sushilgr.github.io/earthworks/soil.html#blade) shows the [rolling surface](https://sushilgr.github.io/earthworks/soil.html#roll), [side spill](https://sushilgr.github.io/earthworks/soil.html#corner) and [final pile](https://sushilgr.github.io/earthworks/soil.html#pile).
+
 The [earthmoving demo](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick) opens on the excavator and runs for 22 seconds. It starts muted and pauses at the first frame if you prefer reduced motion. Press **Space** to pause or resume, **I** for live readings and **T** to take control. The [before and after film](https://sushilgr.github.io/earthworks/soil.html) also works without WebGPU. Choose [Pour](https://sushilgr.github.io/earthworks/soil.html#spill) to see the soil leave the bucket or [Settle](https://sushilgr.github.io/earthworks/soil.html#settle) to follow the last grains down the pile.
 
 Under **Playground**, choose **Guided tour** and **Start tour**. Watch a wall fail, then follow a bucketful of soil across a second site. Choose **Skip to terrain** to start at the excavator. Press **X** to slow the motion. Follow the dirt spilling from the bucket, then look at the edges of the blade as it pushes the mound forward. Choose **Take control** or **Play this site**, then press **Space** to resume.
@@ -31,7 +37,7 @@ Select the crane with **3**. Hold **F** to draw the ball back and release to str
 
 Choose **Crew contract** for a guided delivery and blade pass. For live dispatch, choose **Enter the Lab**, enable **Auto dispatch**, then press **T** to strike. **Show mask** highlights predicted rubble. During jobs, **T** switches between manual and crew control.
 
-- **Save** stores shifts in this browser on the hosted site. Clearing site data removes them. **Resume saved shift** loads a current shift. **Resume earlier shift** appears for a shift from the impact update and keeps its original soil solver. Start a new session to use the updated ground interaction.
+- **Save** stores shifts in this browser on the hosted site. Clearing site data removes them. **Resume saved shift** loads a current shift. **Resume earlier soil shift** and **Resume impact shift** each open their original solver if the browser holds a matching save. Start a new session to use the updated ground interaction.
 - In **Sensors**, select **Start sensors**, run the simulation, then **Stop sensors** and **Save clip**.
 - For recorded data, open **Sensor explorer**. Select **Survey 01**, enable **Predicted rubble** and choose **Mask errors**. Pin a pixel by clicking it. Drag the LiDAR view to orbit. [How to read the results](DESIGN.md)
 

@@ -1,4 +1,4 @@
-import {plan28,soil28} from './soil28.js';
+import {plan28,soil28,bladeStart39} from './soil28.js';
 import {shot28,swing34} from './strike28.js';
 export const city28={lot:1,clearance:0,haul:0,fleet:0,district:1,look:'dappled',weather:'fronts',front:1729};
 const wallNames=['mixed','brick','concrete'];
@@ -10,7 +10,7 @@ export function terrainTour37(name){
  const {material,material1}=materialTour34(name);
  return {...plan28,material,material1}
 }
-export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finished,soilOnly=false}){
+export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finished,soilOnly=false,bladeOnly=false}){
  const wrap=document.createElement('section');
  wrap.id='tour28';wrap.setAttribute('aria-label','Live Playground tour');
  wrap.innerHTML=`<div class="top"><a href="./start.html" aria-label="Earthworks main menu"><i></i>Earthworks</a><span>Playground &nbsp; / &nbsp; Live tour</span><button data-act="inspect" aria-expanded="false" aria-controls="physics34" title="Show the physics for this shot · I">Physics</button><button data-act="sound">Sound on</button><a href="./start.html">Exit</a></div>
@@ -77,9 +77,17 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
         update(3,'Dig resistance',(Math.abs(e.resistanceN||0)/1000).toFixed(1)+' kN');
       }else{
         update(0,'Blade resistance',(Math.abs(d.forceN)/1000).toFixed(1)+' kN');
-        update(1,'Ahead of blade',kg(d.wedgeKg));
-        update(2,'Blade lift',Math.round(d.lift*100)+' cm');
-        update(3,'Track speed',(d.speed||0).toFixed(2)+' m/s');
+        const roll=y.earth.blade39;
+        if(roll&&bladeOnly){
+          update(1,'Rolling layer',kg(roll[0]));
+          // Browser cab looks down +X with +Y on the operator's left.
+          update(2,'Spilled left',kg(roll[6]));
+          update(3,'Spilled right',kg(roll[5]));
+        }else{
+          update(1,'Ahead of blade',kg(d.wedgeKg));
+          update(2,'Blade lift',Math.round(d.lift*100)+' cm');
+          update(3,'Track speed',(d.speed||0).toFixed(2)+' m/s');
+        }
       }
     }
  }
@@ -92,16 +100,16 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
    if(wrap.dataset.state!==s){wrap.dataset.state=s;
      choices.hidden=soilOnly||(!ready&&!done);syncWall();
      btn('speed').hidden=!live;btn('play').hidden=ready;btn('pause').hidden=!live;btn('start').hidden=!ready;btn('next').hidden=s==='soil';
-     put(btn('next'),soilOnly?'Replay earthmoving':done?'Replay tour':ready?'Skip to terrain':'Earthmoving →');
+     put(btn('next'),bladeOnly?'Replay blade':soilOnly?'Replay earthmoving':done?'Replay tour':ready?'Skip to terrain':'Earthmoving →');
      put(btn('play'),done?'Play this site':'Take control')
    }
    btn('speed').setAttribute('aria-pressed',String(slow));put(btn('speed'),slow?'Normal speed':'Slow motion');put(btn('pause'),stop?'Resume':'Pause');put(btn('sound'),wants?'Sound on':'Sound off');
    btn('sound').setAttribute('aria-pressed',String(wants));
-   const chapter=soilOnly?'Earthmoving   /   22 seconds':dirt?'02   /   Earthmoving':'01   /   Demolition';
+   const chapter=bladeOnly?'Bulldozer   /   9 seconds':soilOnly?'Earthmoving   /   22 seconds':dirt?'02   /   Earthmoving':'01   /   Demolition';
    put(el('small'),ready?'Two sites   /   About 35 seconds':done?'Tour complete':chapter+(stop?'   ·   Paused':''));
    put(el('h1'),ready?'Move a city block':done?'The site is yours':dirt?dirt.title:selected==='brick'&&t>=7.25?(t<9.6?'Follow the falling floors':'Watch the dust roll out'):t<3.27?'Draw the wrecking ball':t<5.92?'Strike the wall':t<8.65?'Line up a second swing':t<10.55?'Strike the pier':'Follow the collapse');
-   put(el('p'),ready?titles[selected]+' Then dig and grade the site. Take control at any time.':done?(dirt&&!broken?Math.round(result.peakLoadKg).toLocaleString('en-US')+' kg peak bucket load':broken+' fragments released')+'   ·   '+result.cutVolumeM3.toFixed(2)+' m³ of terrain reshaped':dirt?dirt.detail+(slow?'   ·   Half speed':''):t<3.27?'Crane   /   Front Street':y.stats.broken+' fragments released'+(rate()<1?'   ·   Half speed':''));
-   el('.meter b').style.transform='scaleX('+(done?1:soilOnly?t/22:(dirt?12+t:t)/34)+')'
+   put(el('p'),ready?titles[selected]+' Then dig and grade the site. Take control at any time.':done&&bladeOnly?Math.round(y.earth.blade39?.[1]||0)+' kg peak rolling layer   ·   '+result.bladePeakKN.toFixed(1)+' kN peak resistance':done?(dirt&&!broken?Math.round(result.peakLoadKg).toLocaleString('en-US')+' kg peak bucket load':broken+' fragments released')+'   ·   '+result.cutVolumeM3.toFixed(2)+' m³ of terrain reshaped':dirt?dirt.detail+(slow?'   ·   Half speed':''):t<3.27?'Crane   /   Front Street':y.stats.broken+' fragments released'+(rate()<1?'   ·   Half speed':''));
+   el('.meter b').style.transform='scaleX('+(done?1:bladeOnly?Math.max(0,(y.clock-bladeStart39)/(5280-bladeStart39)):soilOnly?t/22:(dirt?12+t:t)/34)+')'
  }
  function rate(){return visible&&active()&&slow?.5:1}
  function pose(){if(!visible)return null;return dirt?dirt.pose():state==='ready'?{eye:[18.2,-16.3,9.2],aim:[-4,6.2,3.51],fov:.35}:shot28(y)}
@@ -117,6 +125,7 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
    // resets every body and contact while preserving immutable wall meshes.
    await reset(toSoil?terrainTour37(selected):materialTour34(selected));
    if(toSoil)dirt=soil28(y);else broken=0;
+   if(bladeOnly){pause(true);await dirt.toBlade()}
    state=toSoil?'soil':'city';changing=false;buttons.forEach(b=>b.disabled=false);
    pause(false);refresh();wrap.classList.remove('cut')
  }
@@ -153,5 +162,10 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
    if(e.key==='Escape')location.assign('./start.html');
    if(a){e.preventDefault();act(a)}
  }
- return {pose,solved,hud,key,rate,command,get visible(){return visible},get phase(){return state},get transition(){return changing}}
+ async function prepareBlade(){
+   if(!bladeOnly)return;
+   changing=true;
+   try{await dirt.toBlade()}finally{changing=false}
+ }
+ return {pose,solved,hud,key,rate,command,prepareBlade,get visible(){return visible},get phase(){return state},get transition(){return changing}}
 }

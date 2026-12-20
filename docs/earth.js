@@ -12,7 +12,7 @@ const cells=201*201;
 export async function createEarth(device,options={}){
   let bytes=options.bytes;
   if(!bytes){
-    const res=await fetch(new URL('./earth.wasm?v=flow1',import.meta.url));
+    const res=await fetch(new URL('./earth.wasm?v=blade1',import.meta.url));
     if(!res.ok)throw Error('Earth solver unavailable ('+res.status+')');
     bytes=await res.arrayBuffer();
   }
@@ -43,13 +43,14 @@ export async function createEarth(device,options={}){
   let generation=0,flight=null,closed=false,shared=false,active='excavator';
   // Only the display path requests a bounded wait. With no wall-clock
   // budget, tools and offline recordings wait for their own submissions.
-  let late=null;
+  let late=null,cooldown=0,misses=0;
   let limit=Number(options.readbackBudgetMs)||0;
   const timing34={timeouts:0,skipped:0,completedLate:0,errors:0};
   const edits=[],history=new WeakMap();
   function finite(x,def=0){return Number.isFinite(x)?x:def}
   const pose=(v={})=>[Math.min(11.6,Math.max(-11.6,finite(v.x))),Math.min(11.6,Math.max(-11.6,finite(v.y))),finite(v.yaw)];
   function init(s,machine){
+    cooldown=misses=0;
     s.machine=machine;s.generation=generation;s.gpuMs=s.gpuTotalMs=0;
     s.backend=backend?'WebGPU':'CPU';s.gpuError='';
   }
@@ -58,7 +59,7 @@ export async function createEarth(device,options={}){
     get shared(){return shared},
     get excavator(){return shared?state:undefined},
     get dozer(){return shared?dozerState.state:undefined},
-    editKg:0,timing34,budget21:{snapshots:0,quiet:0,fieldBytes:0},
+    preparingBlade:false,editKg:0,timing34,budget21:{snapshots:0,quiet:0,fieldBytes:0},
     select(machine){
       if(!shared||!['excavator','dozer'].includes(machine))throw Error('Expected a shared earth machine');
       active=machine;return this.state;
@@ -90,7 +91,16 @@ export async function createEarth(device,options={}){
       if(!Number.isFinite(x+y)||Math.max(Math.abs(x),Math.abs(y))>14)return 0;
       const a=x/.14+100,b=y/.14+100,i=Math.max(0,Math.min(199,Math.floor(a))),j=Math.max(0,Math.min(199,Math.floor(b)));
       const u=a-i,v=b-j,k=i+j*201,h=p.heights;
-      return (1-v)*((1-u)*h[k]+u*h[k+1])+v*((1-u)*h[k+201]+u*h[k+202]);
+      const bed=(1-v)*((1-u)*h[k]+u*h[k+1])+v*((1-u)*h[k+201]+u*h[k+202]);
+      const f=p.blade39;
+      if(!f||f[0]<=.09)return bed;
+      const dx=x-f[10],dy=y-f[11];
+      if(dx*dx+dy*dy>6.1)return bed;
+      const inv=1/Math.hypot(f[13],f[14]);
+      const s=((dx*f[13]+dy*f[14])*inv+.256)/.064,t=(dy*f[13]-dx*f[14])*inv*28/3.84+15.5;
+      if(s<0||s>=20||t<0||t>=31)return bed;
+      const q=243+4*((s|0)+21*(t|0)),l=s-(s|0),r=t-(t|0);
+      return bed+(1-r)*((1-l)*f[q]+l*f[q+4])+r*((1-l)*f[q+84]+l*f[q+88]);
     },
     // The handle is local to this instance and the paused tick. Advancing
     // invalidates it so undo cannot resurrect a second copy of moving soil.
@@ -119,6 +129,7 @@ export async function createEarth(device,options={}){
     },
     // The detail stream is optional for earlier saved shifts. The copied
     // buffers stay immutable while the next WebGPU repose pass is pending.
+    blade39:wasm.bladeBegin?new Float32Array(16+28*8+4*32*21):null,
     fill38:wasm.fillBegin?new Float32Array(8+25*17*4):null,
     grains37:wasm.grainBegin?{chunks:new Float32Array(1664*12),fines:new Float32Array(112*8),count:0,clouds:0,sand:new Float32Array((wasm.sandCapacity?.()||1536)*8),specks:0}:null,
     climate37(w){if(w&&wasm.soilWeather)wasm.soilWeather(w.wet,w.rain,w.wx,w.wy)},
@@ -165,7 +176,7 @@ export async function createEarth(device,options={}){
   // The public arrays remain distinct from WASM while a GPU solve is
   // pending. Cache only the private views, and rebind after memory.grow.
   let memory=null,info,dozerInfo,bed,disturbance,points,inputView,outputView;
-  let chunks37,fines37,sand37,bowl38;
+  let chunks37,fines37,sand37,bowl38,blade39;
   let fieldRevision=-1,fieldGeneration=-1,hadPoints=false;
   function snapshot(force=true){
     const mem=wasm.memory.buffer;
@@ -176,6 +187,7 @@ export async function createEarth(device,options={}){
       bed=new Float32Array(mem,wasm.terrain(),cells);
       disturbance=new Float32Array(mem,wasm.disturbance(),cells);
       points=null;
+      if(p.blade39)blade39=new Float32Array(mem,wasm.bladeBegin(),p.blade39.length);
       if(p.fill38)bowl38=new Float32Array(mem,wasm.fillBegin(),p.fill38.length);
       if(p.grains37){
         chunks37=new Float32Array(mem,wasm.grainBegin(),p.grains37.chunks.length);
@@ -198,6 +210,7 @@ export async function createEarth(device,options={}){
       s.depositedKg=s.bucketKg=s.peakLoad=s.spillKg=0;
       s.gpuError=state.gpuError;s.gpuMs=state.gpuMs;s.gpuTotalMs=state.gpuTotalMs;s.editKg=p.editKg;
     }
+    if(p.blade39){wasm.bladeBegin();p.blade39.set(blade39)}
     if(p.fill38){
       // The surface and the linkage enter the same completed-pose snapshot.
       // Keep the public view immutable during the next deferred soil solve.
@@ -236,14 +249,31 @@ export async function createEarth(device,options={}){
   // deadline the C++ operator runs on the original integer grid. Do not
   // submit a second job into this slot and never commit the late grid.
   async function readGrid34(input){
-    if(late){timing34.skipped++;return null}
+    // Do not queue an expensive readback behind the previous frame.
+    // A busy blade can drive several repose solves in one display interval.
+    // Chapter seeks replay the unloaded prefix with the matching local
+    // grid operator. Only the visible segment pays for GPU round trips.
+    if(p.preparingBlade){cooldown=misses=0;return null}
+    const busy=limit>0&&p.blade39?.[0]>8;
+    if(late||limit>0&&cooldown>0){
+      cooldown=Math.max(0,cooldown-1);timing34.skipped++;return null
+    }
+    cooldown=0;
+    const started=performance.now(),budget=Math.min(limit,busy?4:5);
     const job=backend.step(input,readback);
     if(limit<=0)return job;
     let timer;
     try{
       const winner=await Promise.race([job,new Promise(resolve=>{
-        timer=setTimeout(()=>resolve(null),limit)
+        timer=setTimeout(()=>resolve(null),budget)
       })]);
+      // Repeatedly missing a 4 ms deadline costs more than relaxing
+      // the dirty rectangle locally. Probe again after at most 12
+      // solves and return to full GPU cadence on timely readbacks.
+      if(winner===null||performance.now()-started>budget+.6){
+        misses=Math.min(3,misses+1);
+        cooldown=(busy?3:1)<<(misses-1)
+      }else misses=Math.max(0,misses-1);
       if(winner===null){
         timing34.timeouts++;
         late=job.then(()=>{timing34.completedLate++},()=>{timing34.errors++})

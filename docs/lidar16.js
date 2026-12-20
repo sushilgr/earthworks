@@ -1,6 +1,7 @@
 // Pier 17. Each truck carries an independent full-azimuth scanner. A capture
 // copies the physics state synchronously, before yielding the simulation.
 // This module has no renderer or DOM dependency. Offline readers can import it.
+import {scanBlade39} from './blade39.js?v=blade1';
 import {field18} from './lidar18-profile.js';
 // Simulated bumper-range sensors. These design parameters are separate
 // from the measured-coverage roof profile and from the main cloud export.
@@ -189,6 +190,7 @@ export function lidarSnapshot16(y,unit='B',profile='field'){
   flakes34:y.cranes.map(p=>p.grains?.length?p.grains.slice():null),
   bodies:y.cranes.map((p,i)=>lots[i].street&&!p.state.broken?null:p.bodies.slice()),
   excavator:scalar(y.earth.excavator,rig),dozer:scalar(y.earth.dozer,rig),
+  blade39:scanBlade39(y.earth.blade39,surface),
   fill38:y.earth.fill38?.[0]>.025?y.earth.fill38.slice():null,
   crane:scalar(y.crane.state,'slew angle tip ball cable trackLeft trackRight carrierPitch carrierRoll'),
   grader:scalar(y.grader,'x y z yaw pitch roll spin bladeLift bladeYaw bladeRoll steer wheelZ'),
@@ -217,7 +219,7 @@ export function createLidar16(unit='B',options={}){
   if(typeof Worker==='undefined'||options.local){
    local=import('./lidar16-ray.js').then(m=>m.makeRaycaster16(options));return
   }
-  worker=new Worker(new URL('./lidar16-worker.js?v=flow1',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./lidar16-worker.js?v=blade1',import.meta.url),{type:'module'});
   worker.onmessage=({data:{k,scan,error,native}})=>finish(k,scan,error,native);
   worker.onerror=e=>{
    e.preventDefault();for(const k of pending.keys())finish(k,null,e.message||'LiDAR worker failed');
@@ -234,6 +236,7 @@ export function createLidar16(unit='B',options={}){
    if(worker)try{
     const arrays=[frame.truck,frame.truck2,frame.parts,frame.surface,...frame.bodies.filter(Boolean),...frame.flakes34.filter(Boolean)];
     if(frame.spalls23)arrays.push(frame.spalls23);
+    if(frame.blade39)arrays.push(frame.blade39);
     if(frame.fill38)arrays.push(frame.fill38);
     worker.postMessage({k,frame},arrays.map(a=>a.buffer))
    }catch(e){finish(k,null,e)}

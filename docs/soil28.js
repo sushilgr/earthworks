@@ -13,13 +13,15 @@ const shots=[
  [9.30,'pour','Tip the bucket'],
  [11.50,'settle','Watch the soil settle'],
  [13.22,'push','Pick up the loose fill'],
- [15.55,'wedge','Push through the ridge'],
+ [15.55,'wedge','Roll soil up the blade'],
+ [17.55,'corner','Soil spills around the blade'],
  [19.65,'grade','Lift the blade and reverse']
 ];
 const pose=(eye,aim,fov)=>({eye,aim,fov});
 const smooth=v=>v*v*(3-2*v);
 const fmt=kg=>Math.round(kg).toLocaleString('en-US')+' kg';
 const round=v=>+v.toFixed(4);
+export const bladeStart39=Math.ceil(shots[5][0]*60)*4;
 export function soil28(y){
  const {earth}=y,e=earth.excavator,d=earth.dozer;
  const base=earth.heights.slice(),step=earth.cell;
@@ -42,6 +44,23 @@ export function soil28(y){
    if(k<bladeAt)return {boom:.70,stick:.1,curl:.31,slew:-.64};
    if(k<backAt)return {auto:true};
    return {throttle:k<21.45*240?-.95:0,lift:k<20.85*240?1:0}
+ }
+ // Seek by solving the same control stream, including every excavator
+ // contact. Never synthesize starting material or transplant a height map.
+ async function toBlade(){
+   const previous=earth.preparingBlade;
+   earth.preparingBlade=true;
+   try{
+     let since=performance.now();
+     while(y.clock<bladeStart39){
+       await y.tick(4,command(),false);
+       if(y.clock%32===0&&performance.now()-since>=23){
+         if(globalThis.scheduler?.yield)await globalThis.scheduler.yield();
+         else await new Promise(r=>setTimeout(r,0));
+         since=performance.now()
+       }
+     }
+   }finally{earth.preparingBlade=previous}
  }
  function index(){
    let i=shots.length-1;
@@ -67,8 +86,9 @@ export function soil28(y){
      }
      case 4:return pose([-1.18-.25*u,1.7+.11*u,1.42+.24*u],[-3.18+.33*u,-.67+.4*u,.80-.10*u],.309);
      case 5:return pose([3.75-1.68*u,-5.35-.77*u,3.35+.78*u],[b-1.73,l,1.51],.349);
-     case 6:return pose([b+2.20-.31*u,l-4.56+.87*u,2.5+.88*u],[b-.13,l-.61,1.37+h*.57],.285);
-     default:return pose([4.18+1.76*u,-7.56-1.12*u,7.13+4.91*u],[-.85-.27*u,-1.42-1.69*u,.70],.407)
+     case 6:return pose([b+1.46+.13*u,l-4.12-.29*u,3.14+.47*u],[b+.18,l-.66,1.27+h*.56],.314);
+     case 7:return pose([b+1.17+.71*u,l-4.65+.18*u,2.20+.45*u],[b+.20,l-1.46,1.12+.22*u],.321);
+     default:return pose([1.56-1.41*u,-6.79-1.19*u,2.88+1.73*u],[1.23-.12*u,-1.8,1.16-.09*u],.39+.045*u)
    }
  }
  function detail(){
@@ -78,6 +98,8 @@ export function soil28(y){
    if(k<shots[3][0]*240)return 'Excavator   /   '+fmt(e.bucketKg)+' in the bucket';
    if(k<shots[4][0]*240)return fmt(e.bucketKg)+' in bucket   /   '+fmt(e.airKg)+' falling';
    if(k<shots[5][0]*240)return fmt(e.airKg)+' falling   /   '+fmt(e.placedKg)+' placed';
+   if(k>=shots[6][0]*240&&k<shots[8][0]*240&&earth.blade39?.[0]>1)
+     return fmt(earth.blade39[0])+' rolling   /   '+(Math.abs(d.forceN)/1000).toFixed(1)+' kN at the blade';
    if(k<backAt)return 'Bulldozer   /   '+(Math.abs(d.forceN)/1000).toFixed(1)+' kN at the blade';
    return 'Bulldozer   /   '+(bladeN/1000).toFixed(1)+' kN peak resistance'
  }
@@ -95,6 +117,6 @@ export function soil28(y){
      wedgePeakKg:round(wedgeKg),bladePeakKN:round(bladeN/1000),peakParticles:mpm,peakMassErrorKg:round(peakError),
      gpuPasses:e.gpuPasses,gpuFallbacks:e.gpuFallbacks,shot:shots[index()][1],done:y.clock>=finish}
  }
- return {command,pose:()=>[1,2,3,4,6].includes(index())?lens34(camera(),index()===1?.086:index()===4?.065:.158):camera(),report,crew:false,get done(){return y.clock>=finish},
+ return {command,toBlade,pose:()=>[1,2,3,4,6,7].includes(index())?lens34(camera(),index()===1?.086:index()===4?.065:.158):camera(),report,crew:false,get done(){return y.clock>=finish},
   get shot(){return shots[index()][1]},get title(){return shots[index()][2]},get detail(){return detail()}}
 }
