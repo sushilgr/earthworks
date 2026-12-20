@@ -128,13 +128,26 @@ export function clearance(box,x,y){
  const dx=x-box.x,dy=y-box.y,c=Math.cos(box.yaw),s=Math.sin(box.yaw);
  return Math.hypot(Math.max(0,Math.abs(dx*c+dy*s)-box.hx),Math.max(0,Math.abs(dy*c-dx*s)-box.hy))
 }
+// Chapter changes and retries use an identical undeformed pad. Keep only
+// the last initial surface, keyed by every input to the height function.
+// Never expose the cached array to editing or the live soil solver.
+let originalPad=null,padKey='';
 export function ground(input){
- const p=layout(input,{central:true}),a=new Float32Array(40401),seed=p.seed;
+ const p=layout(input,{central:true}),seed=p.seed;
+ const signature=JSON.stringify([seed,p.terrain,p.relief,p.hasDeck,p.haul,p.contract,
+   p.clearance,p.reserved,p.excavator,p.dozer]);
+ if(originalPad&&padKey===signature)return originalPad.slice();
+ const a=new Float32Array(40401);
  let key=seed;function rnd(){key=(Math.imul(key,1664525)+1013904223)>>>0;return key/4294967296}
  const kx=rnd()*24,ky=rnd()*24,w=rnd()*1.5+1.35,reach=rnd()*1.6+1.0;
  const heaps=Array.from({length:11},()=>[rnd()*13-2,rnd()*23-11,rnd()*2.4+1.8,rnd()*.83+.34]);
  const hump=(x,y,r)=>{let d=(x*x+y*y)/(r*r);return d>=1?0:.5+.5*Math.cos(Math.PI*Math.sqrt(d))};
  const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ // Outside this conservative box the clearance multiplier is exactly one.
+ const pads=p.reserved.map(b=>{
+   const c=Math.abs(Math.cos(b.yaw)),s=Math.abs(Math.sin(b.yaw));
+   return {b,rx:c*b.hx+s*b.hy+1.79,ry:s*b.hx+c*b.hy+1.79}
+ });
  const c=1,s=0;
  for(let j=0;j<201;j++)for(let i=0;i<201;i++){
    let u=(i-100)*.14,v=(j-100)*.14,x=c*u+s*v,y=c*v-s*u+(p.hasDeck?3.65:0);
@@ -155,12 +168,14 @@ export function ground(input){
      z-=.43*hump(x+5,y+3,reach+3.25)
    }
    let mask=ease((13.92-Math.max(Math.abs(x),Math.abs(v)))/1.56);
-   for(const b of p.reserved)mask*=ease((clearance(b,u,v)-.33)/1.45);
+   for(const {b,rx,ry} of pads)if(Math.abs(u-b.x)<=rx&&Math.abs(v-b.y)<=ry)
+     mask*=ease((clearance(b,u,v)-.33)/1.45);
    mask*=ease((Math.hypot(u-p.excavator.x,v-p.excavator.y)-2.15)/1.37)*ease((Math.hypot(u-p.dozer.x,v-p.dozer.y)-2.3)/1.45);
    if(p.contract)mask*=ease((Math.abs(x-7.35)-2.35)/1.1);
    if(p.clearance===2)mask*=clamp(-4.65-y,0,1);
    a[j*201+i]=clamp(z*p.relief*.01*mask,-1.85,2.55)
  }
+ originalPad=a.slice();padKey=signature;
  return a
 }
 import {createBlock} from './block.js';
@@ -259,10 +274,15 @@ export function createYard(earth,cranes,rig){
    p.site=old.site;this.plan=p;this.vehicles22.install(p,false);block.rebuild(p,earth);earth.loads(block.stats.excavatorN,block.stats.dozerN,block.rubble.stats.bucketKg);this.barriers(true);
    this.crew=false;this.stageTicks=0;this.stage(p.lot)
   },
-  generate(next,heights){
+  generate(next,heights,boundary){
     const p=this.plan=layout(next);
     earth.resetShared({...p,heights:heights||ground(p)});
-    drive.reset(p,earth);block.reset(p,earth);
+    drive.reset(p,earth);
+    block.reset(p,earth);
+    if(boundary)return boundary().then(()=>this.finishSite(p));
+    this.finishSite(p)
+  },
+  finishSite(p){
     truck.surface=earth.heights;truck.road=(!p.perimeter||truck.enabled)?createHaulRoad(p,{heights:earth.heights,wetness:(p.moisture??36)/100,fines:!p.perimeter,earthOnly:!truck.enabled}):null;
     fleet.reset(p,truck.road);
     if(!p.perimeter)truck.road?.fines?.attach(truck,cargo.truck2);

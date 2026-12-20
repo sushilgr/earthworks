@@ -14,6 +14,7 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 | `?tour=blade&wall=brick` | Direct bulldozer pass. Add `&paused=1` to start with the blade at the bank. |
 | `?tour=soil&wall=brick` | Earthmoving only. Append `&paused=1` to start paused. |
 | `?tour=1&wall=brick` | Brick collapse followed by the earthmoving tour |
+| `?tour=1&wall=brick&timing=1` | Live per-machine timing on the end card. Append `&buffer=0` to test direct canvas delivery. |
 | `trailer.html` | One-minute film, chapter controls and optional text track |
 | `?tour=1` | Interactive tour with a handoff to free play |
 | `?play=1` | Sandbox and site design tools |
@@ -29,6 +30,8 @@ Serve the binary assets byte-for-byte. The surface banks are split into four num
 
 Replace the entire directory in one change. Old scripts and new WebAssembly files have different layouts. The HTML import maps and asset URLs use a release query parameter for changed files. Keep those parameters in cache keys and serve the underlying filenames unchanged. Refresh any cached copies before testing.
 
+The optional display worker uses `tourDisplay40.js`, `screen40.js` and `motionClock.js`. Serve all three from the page’s origin. If you use a content security policy, allow same-origin module workers. No worker endpoint or timing collection service is required. The direct canvas remains available if buffering is unsupported.
+
 ## Quick check after deployment
 
 1. Open the base URL. Choose **Impact film · 30s**, seek to **Soil flow** at 00:16, then use **Original trailer** to check **Physical AI Lab** at 00:40.
@@ -36,6 +39,6 @@ Replace the entire directory in one change. Old scripts and new WebAssembly file
 3. On WebGPU hardware, start **Guided tour** and take control. In Playground, open the block planner with **C** and the terrain brush with **B**.
 4. Open the Lab and test saving a shift in a disposable browser profile. Refresh and check for **Resume saved shift**.
 
-For playback comparisons, use the [built-in performance tests](UPDATE.md#measure-playback). The measurement stays in the page until the player chooses to save a JSON file.
+For playback comparisons, let the [timed tour](UPDATE.md#measure-playback) finish in a foreground tab. Look for **Buffered canvas** or **Direct canvas** and the three machine rows. The separate Playground and Lab benchmarks also offer a JSON download. Neither the tour nor the benchmarks send timing data to the host.
 
 If the host or project path changes, update the public links in the README and the social preview metadata in the HTML files. Browser saves are local to the origin and site path.

@@ -87,6 +87,42 @@ Open the [live tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) a
 
 ## Measure playback
 
+[Run the timed tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&timing=1) for all three machines. Choose **Start tour** and leave the tab visible at normal speed. You can also start at the [excavator](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick&timing=1) or the [bulldozer](https://sushilgr.github.io/earthworks/?tour=blade&wall=brick&timing=1). The optional panel appears after the last frame. It runs locally and sends no measurements to a server.
+
+- **FPS** counts distinct simulated poses handed to the canvas per second. A repeated view earns no extra frame.
+- **P99** and **Max** show the 99th percentile and longest intervals in milliseconds, using browser animation timestamps. A steady 60 FPS averages 16.67 ms between poses.
+- **Skipped** counts intermediate poses omitted during catch-up. The four physics steps per normal pose still run. A delayed frame can be visible even if every pose was submitted.
+
+With **Buffered canvas**, a worker presents the rendered poses in order. The table uses the worker’s animation timestamps. The **longest canvas transfer gap** measures the elapsed time between returns from consecutive bitmap transfers. A short queue adds about four frames of delay to the guided camera. **Take control** clears it. You can [compare the direct canvas](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&timing=1&buffer=0) without the queue.
+
+The **longest gap between submissions** uses a clock sampled when the drawing code returns. It measures real elapsed time between CPU submissions across all the machines in that run. A browser can dispatch an animation callback late, so this gap can be longer than the interval in the table.
+
+Loading, the camera change between sites and the hidden excavator run that prepares the direct blade start are excluded. Pausing, switching tabs or entering slow motion interrupts the measurement. Choose **Replay** for a new run. These timings describe browser frame delivery. The display compositor and monitor can still affect what you see.
+
+### Ten consecutive tours
+
+We ran the brick tour ten times in one foreground Chrome tab on an Apple M3 Pro on AC power. Balanced quality rendered at 1800 × 933. A short frame queue fed the display canvas. The Web Audio graph ran with a silent output. The test covered 340 seconds of action and counted **20,420 of 20,420** possible poses, including the opening views.
+
+| Machine | Active time | FPS | P99 | Longest interval | Longest transfer gap | Skipped |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Crane | 120.0 s | 60.00 | 18.6 ms | 18.8 ms | 26.7 ms | 0 |
+| Excavator | 127.0 s | 60.00 | 18.6 ms | 18.8 ms | 27.0 ms | 0 |
+| Bulldozer | 93.0 s | 60.00 | 18.6 ms | 18.8 ms | 24.6 ms | 0 |
+
+Across 20,400 intervals, the animation clock recorded 0 gaps over 33.3 ms and the transfer clock recorded 0. The slowest stretch of 60 consecutive animation intervals within any machine’s segment averaged 59.87 FPS. These results measure browser delivery and exclude physical display scan-out.
+
+The longest gap between main-thread submissions was 54.9 ms. The median time from sending a completed image to handing it to the display canvas was 64.1 ms. That delay gives the worker some reserve if the main thread stalls. Longer stalls and a busy display thread can still cause hitches.
+
+Each pass released 858 main fragments, placed 1,480.57 kg of soil and recorded 5.494 m³ each of cut and fill. These measurements cover this machine, display and workload. Other power settings, display refresh rates, background activity and more demanding scenes can change the result.
+
+### Limits under load
+
+In three separate stress runs we paused the main thread for 48 ms five times per tour. The worker delivered all 6,126 poses. The longest gap between canvas transfers was 26.0 ms.
+
+The queue can run dry. In one standalone earthmoving run during packaging and regression tests, the blade pass had a 133.4 ms gap and skipped 13 poses. After those jobs finished, four fresh earthmoving runs recorded a longest interval of 17.7 ms and 0 skipped poses. The ten-tour table above covers normal playback.
+
+### Additional benchmarks
+
 Choose one test at a time. Use a foreground desktop tab, keep the window size fixed and leave the controls alone until the result appears. These are live tests. Press **Escape** to leave early.
 
 | Test | Workload |
@@ -99,7 +135,9 @@ Choose one test at a time. Use a foreground desktop tab, keep the window size fi
 
 The report also contains `submission_ms`, measured between CPU returns from WebGPU submission. Browser timestamps and CPU submission times can differ. Neither is a measurement of physical display scan-out. The benchmark excludes initial downloads and loading. Discard results with `hidden: true`. The browser, display refresh, power settings and other applications affect timing.
 
-## Bulldozer playback measurements
+## Earlier bulldozer playback measurements
+
+The following results describe the [previous bulldozer build](https://github.com/sushilgr/earthworks/tree/613830b1af12c3578e9692165d9281efeda2a65e).
 
 We timed the 22-second earthmoving sequence on an Apple M3 Pro in Chrome on low battery. In a foreground tab, even a page with no simulation or rendering received 30.01 animation callbacks per second. The live tour averaged 30.00 distinct poses per second, with a 35.1 ms 99th percentile and a longest interval of 35.4 ms. The simulation continued at 240 fixed physics steps per second. The player changed render scale during the run and ended at 1555 × 806.
 

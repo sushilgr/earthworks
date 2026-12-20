@@ -19,6 +19,8 @@ The [guided tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) move
 
 **Live simulation** needs a keyboard, a pointer and a desktop browser with hardware-accelerated WebGPU. Desktop Chrome is the tested configuration. A first visit to the simulation downloads about 121 MB of surface textures. The 60 FPS target depends on the device, scene and sensor workload.
 
+[Measure the live tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&timing=1) to see the average FPS, longest frame interval and skipped poses for each machine. Let it finish at normal speed in a foreground tab. The results stay in your browser. [How to interpret them](guides/UPDATE.md#measure-playback)
+
 **On a phone or without WebGPU**, the silent films and the [recorded sensor explorer](https://sushilgr.github.io/earthworks/sensor28.html) run independently of the simulation.
 
 ## At the blade

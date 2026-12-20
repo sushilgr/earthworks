@@ -264,6 +264,9 @@ export class SoilDetails {
   this.rocks=new Float32Array(8*ROCKS);this.fog=new Float32Array(8*CLOUD);
   this.puffs=Array.from({length:CLOUD},()=>({active:false}));
   this.reference=new Float32Array(COUNT);
+  // A bounded table of immutable grain patterns. The height, exposure
+  // and coverage by the moving strip are evaluated on every live pose.
+  this.patterns=null;
   this.pebbles=[];const rand=rng(1162);
   for(let k=0;k<175;k++){
    const x=25*(rand()-.5),y=25*(rand()-.5),s=.15+.58*rand(),num=3+Math.floor(6*rand());
@@ -300,6 +303,7 @@ export class SoilDetails {
  bank(p,bed){
    const f=p.blade39,a=this.clusters,b=this.reference;
    if(!f||f[1]<1)return;
+   const patterns=this.patterns??=new Float64Array(1024*64);
    const nx=f[13],ny=f[14],limit=Math.min(this.clusterCount+1024,MAX_GRAINS);
    const n=1/Math.max(.001,Math.hypot(nx,ny));
    for(let k=227,step=0;step<13467&&this.clusterCount<limit;step++,k=(k+13139)%COUNT){
@@ -313,16 +317,28 @@ export class SoilDetails {
      const gain=cap(0,1,(h-.034)*6)*(1-hidden);
      let seed=Math.imul(k^1548873,0x7feb352d)>>>0;
      const count=2+(seed>>>29);
-     for(let j=0;j<count&&this.clusterCount<limit;j++){
-        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-        const X=x+((seed&255)-127.5)*.00103,Y=y+(((seed>>8)&255)-127.5)*.00103;
-        const r=(.007+.0195*((seed>>>16)/65536)**2.5)*gain;
+     // Each record holds a nonzero cell id and up to nine seven-word
+     // seeds. A collision recomputes the same values in the same order.
+     const slot=(k&1023)*64;
+     if(patterns[slot]!==k){
+       patterns[slot]=k;
+       for(let j=0,at=slot+1;j<count;j++,at+=7){
+         seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+         const angle=(seed>>>9)*.000000375;
+         patterns[at]=x+((seed&255)-127.5)*.00103;
+         patterns[at+1]=y+(((seed>>8)&255)-127.5)*.00103;
+         patterns[at+2]=.007+.0195*((seed>>>16)/65536)**2.5;
+         patterns[at+3]=Math.sin(angle);patterns[at+4]=Math.cos(angle);
+         patterns[at+5]=(seed&65535)/65536;patterns[at+6]=.91+.28*((seed>>>4)&255)/255
+       }
+     }
+     for(let j=0,at=slot+1;j<count&&this.clusterCount<limit;j++,at+=7){
+        const r=patterns[at+2]*gain;
         if(r<.0038)continue;
-        const angle=(seed>>>9)*.000000375;
-        const q=this.clusterCount++*12;
+        const X=patterns[at],Y=patterns[at+1],q=this.clusterCount++*12;
         a[q]=X;a[q+1]=Y;a[q+2]=meshHeightAt(bed,X,Y)-r*.054;a[q+3]=r;
-        a[q+4]=0;a[q+5]=0;a[q+6]=Math.sin(angle);a[q+7]=Math.cos(angle);
-        a[q+8]=(seed&65535)/65536;a[q+9]=.91+.28*((seed>>>4)&255)/255;
+        a[q+4]=0;a[q+5]=0;a[q+6]=patterns[at+3];a[q+7]=patterns[at+4];
+        a[q+8]=patterns[at+5];a[q+9]=patterns[at+6];
         a[q+10]=.22;a[q+11]=.17
      }
    }

@@ -1,10 +1,10 @@
 // CPU geometry traversal for the roof scanner, independent of every image
 // pass. Two-level BVH: immutable local triangles, live rigid instances. The
 // deformable bed uses exact cell traversal with the renderer's triangle split.
-import {calibration16,scannerCalibration17,appendLidarHead16,proximity19,frontProximity19,inspection21} from './lidar16.js?v=blade1';
+import {calibration16,scannerCalibration17,appendLidarHead16,proximity19,frontProximity19,inspection21} from './lidar16.js?v=pace1';
 import {buildYard} from './yard.js';
 import {partitionYard} from './district.js';
-import {createPhysics} from './physics.js?v=impact1';
+import {createPhysics} from './physics.js?v=pace1';
 import {loadRig,decodeRig} from './rig6.js';
 import {loadRig7,decodeRig7} from './rig7.js?v=flow1';
 import {createGraderRig} from './fleetRig15.js';
@@ -369,7 +369,7 @@ export async function makeRaycaster16({read,native=true}={}){
   return crane?decodeRig(raw):decodeRig7(raw,name)
  };
  const [kernel,exc,doz,crane,physics,bank34]=await Promise.all([native?range35(read,MIN):null,rig('excavator'),rig('dozer'),rig('rig6'),(async()=>{
-  const b=read?await read('physics.wasm'):await (await fetch(new URL('./physics.wasm?v=impact1',import.meta.url))).arrayBuffer();
+  const b=read?await read('physics.wasm'):await (await fetch(new URL('./physics.wasm?v=pace1',import.meta.url))).arrayBuffer();
   return createPhysics(b,{rigOnly:true})
  })(),(async()=>{
   const b=read?await read('chips34.bin'):await (await fetch(new URL('./chips34.bin',import.meta.url))).arrayBuffer();

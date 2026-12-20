@@ -1,7 +1,17 @@
 import {load27} from './audio27-bank.js';
 export const clamp27=(x,l=0,h=1)=>Number.isFinite(x)?Math.min(h,Math.max(l,x)):l;
 const abs=Math.abs;
-let shared;
+let shared,screenDelay=0;
+// Match the short frame queue only while a guided camera owns the screen.
+// The live machine and the Lab use the original direct audio path.
+export function tourAudioDelay40(value){
+ screenDelay=Math.min(.14,Math.max(0,value));
+ if(shared?.sync){
+   const t=shared.ctx.currentTime;
+   shared.sync.delayTime.cancelScheduledValues(t);
+   shared.sync.delayTime.setTargetAtTime(screenDelay,t,.009)
+ }
+}
 // Crane, crawlers and truck feed ONE output and limiter. Independent contexts
 // previously mixed downstream of their individual peak limits.
 function createMix(){
@@ -15,7 +25,10 @@ function createMix(){
  limit.attack.value=.003;limit.release.value=.19;
  for(let i=0;i<curve.length;i++)curve[i]=.83*Math.tanh((i/1024-1)*1.43);
  clip.curve=curve;
- bus.connect(color);color.connect(limit);limit.connect(clip);clip.connect(ctx.destination);
+ bus.connect(color);color.connect(limit);limit.connect(clip);const sync=screenDelay?ctx.createDelay(.2):null;
+ if(sync){
+   sync.delayTime.value=screenDelay;clip.connect(sync);sync.connect(ctx.destination)
+ }else clip.connect(ctx.destination);
  // Damped wall returns on discrete hits only. No feedback and no tail on
  // ambient beds, so the quiet intervals between working strokes stay quiet.
  for(const [time,gain,side] of [[.078,.107,-.52],[.143,.071,.59]]){
@@ -24,7 +37,7 @@ function createMix(){
    send.connect(delay);delay.connect(lp);lp.connect(g);
    if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=side;g.connect(p);p.connect(bus)}else g.connect(bus)
  }
- const mix={ctx,bus,send,voices:new Set(),clients:new Set(),ready:load27(ctx)};
+ const mix={ctx,bus,send,sync,voices:new Set(),clients:new Set(),ready:load27(ctx)};
  return mix
 }
 export function channel27(names){

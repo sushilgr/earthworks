@@ -1,7 +1,7 @@
 // Pier 17. Each truck carries an independent full-azimuth scanner. A capture
 // copies the physics state synchronously, before yielding the simulation.
 // This module has no renderer or DOM dependency. Offline readers can import it.
-import {scanBlade39} from './blade39.js?v=blade1';
+import {scanBlade39} from './blade39.js?v=pace1';
 import {field18} from './lidar18-profile.js';
 // Simulated bumper-range sensors. These design parameters are separate
 // from the measured-coverage roof profile and from the main cloud export.
@@ -219,7 +219,7 @@ export function createLidar16(unit='B',options={}){
   if(typeof Worker==='undefined'||options.local){
    local=import('./lidar16-ray.js').then(m=>m.makeRaycaster16(options));return
   }
-  worker=new Worker(new URL('./lidar16-worker.js?v=blade1',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./lidar16-worker.js?v=pace1',import.meta.url),{type:'module'});
   worker.onmessage=({data:{k,scan,error,native}})=>finish(k,scan,error,native);
   worker.onerror=e=>{
    e.preventDefault();for(const k of pending.keys())finish(k,null,e.message||'LiDAR worker failed');

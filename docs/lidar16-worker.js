@@ -1,6 +1,6 @@
 // Build static acceleration structures just once. Preserve submission order
 // during cold start, layout changes or a faster-than-real-time replay.
-import {makeRaycaster16} from './lidar16-ray.js?v=blade1';
+import {makeRaycaster16} from './lidar16-ray.js?v=pace1';
 const ready=makeRaycaster16();
 let queue=Promise.resolve();
 self.onmessage=({data:{k,frame}})=>{

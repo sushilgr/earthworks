@@ -25,7 +25,7 @@
 #tour28 button.primary{background:var(--gold);border-color:var(--gold);color:#0c2024;min-width:150px}
 #tour28 .meter{height:4px;left:0;right:0;bottom:0;position:absolute}
 #tour28 .meter b{display:block;height:100%;background:var(--gold);transform-origin:0 50%;transition:transform .16s linear}
-#tour28 .curtain{position:absolute;inset:0;background:#0c2024;opacity:0;transition:opacity .26s ease}
+#tour28 .curtain{display:grid;place-items:center;font-size:15px;font-variant-numeric:tabular-nums;position:absolute;inset:0;background:#0c2024;opacity:0;transition:opacity .26s ease}
 #tour28.cut .curtain{opacity:1}
 #tour28 [hidden],#dock28 [hidden]{display:none!important}
 #tour28 :is(button,a):hover,#dock28 button:hover{filter:brightness(1.25);border-color:white}
@@ -97,3 +97,21 @@ body.public28.tasks28:not(.lab28) #dock28{left:calc(var(--g,18px) + 308px)}
  #tour28 .wall34 button{min-height:33px;font-size:12px;padding:4px 10px}
  #tour28:is([data-state=ready],[data-state=done]) h1{font-size:clamp(33px,7.4vw,58px)}
 }
+
+/* Opt-in local timing report, shown only after a guided run. */
+#tour28 #timing40{position:absolute;top:calc(var(--edge) + 62px);left:var(--edge);max-width:calc(100% - 2 * var(--edge));border-left:3px solid var(--gold);background:#0f191bed;padding:15px 18px;border-radius:3px;font-size:12px;line-height:1.5;color:#dedbd1}
+#timing40 strong{color:#ffbf63;font-size:11px;letter-spacing:.085em;text-transform:uppercase}
+#timing40 table{border-collapse:collapse;margin:7px 0;color:#fffdf6;font-variant-numeric:tabular-nums;font-size:14px}
+#timing40 th,#timing40 td{text-align:right;padding:5px 0 5px 15px;border-bottom:1px solid #fff2}
+#timing40 th:first-child{text-align:left;padding-left:0}
+#timing40 thead th{font-size:12px;color:#dedbd1}
+@media(max-width:780px),(max-height:560px){
+ #tour28 #timing40{top:70px;padding:8px;font-size:10px}
+ #timing40 table{font-size:12px}
+ #timing40 th,#timing40 td{padding:3px 0 3px 6px}
+ #timing40 thead th{font-size:10px}
+ #tour28:has(#physics34:not([hidden])) #timing40{display:none}
+}
+/* Keep the display worker strictly inside the guided camera's letterbox. */
+#tourScreen40{display:none}
+body.show27.directed27 #tourScreen40{display:block;position:fixed;left:50%;top:50%;width:min(100vw,192.92605dvh);height:min(51.833333vw,100dvh);transform:translate(-50%,-50%);pointer-events:none;z-index:2}

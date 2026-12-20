@@ -1,3 +1,38 @@
+// Avoid serializing a small soil readback behind an entire HDR frame.
+// Only packed integer data crosses devices. If another device is unavailable
+// or lost, use the renderer queue. The caller always owns the renderer.
+export async function createTerrainBed(primary,gpu=navigator.gpu){
+  let device,host;
+  try{
+    const adapter=await gpu?.requestAdapter({powerPreference:'high-performance'});
+    device=await adapter?.requestDevice({label:'Earthworks terrain compute'});
+    if(device&&device!==primary)host=await createSoilBed(device)
+  }catch{
+    if(device&&device!==primary)device.destroy()
+  }
+  if(!host)return createSoilBed(primary);
+  let lost=false,closed=false;
+  device.lost.then(()=>{lost=true});
+  return {
+    async step(input,output){
+      if(closed)throw Error('Soil bed disposed');
+      if(lost&&device){
+        // There is at most one readback in flight. A failure on the old
+        // device is already handled by the local integer stencil.
+        device=null;
+        host=null;
+        host=await createSoilBed(primary)
+      }
+      if(!host)throw Error('Soil compute unavailable');
+      return host.step(input,output)
+    },
+    destroy(){
+      if(closed)return;
+      host?.destroy();device?.destroy();closed=true
+    }
+  }
+}
+
 // Minimal browser-side host for soil_bed.wgsl. The caller owns the device.
 // Pass a single 201² Int32Array to step() for a CPU coupled simulation, or
 // upload into grid and call encode() to integrate a GPU-resident renderer.

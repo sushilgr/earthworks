@@ -10,7 +10,7 @@ const option = (v,lo,hi,def) => Number.isFinite(v) ? Math.min(hi,Math.max(lo,Mat
 
 async function reactor35(bytes) {
   if (bytes == null) {
-    const response = await fetch(new URL('./physics.wasm?v=impact1', import.meta.url));
+    const response = await fetch(new URL('./physics.wasm?v=pace1', import.meta.url));
     if (!response.ok) throw new Error('Crane solver HTTP ' + response.status);
     bytes = await response.arrayBuffer();
   }

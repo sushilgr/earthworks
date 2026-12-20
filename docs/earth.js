@@ -12,7 +12,7 @@ const cells=201*201;
 export async function createEarth(device,options={}){
   let bytes=options.bytes;
   if(!bytes){
-    const res=await fetch(new URL('./earth.wasm?v=blade1',import.meta.url));
+    const res=await fetch(new URL('./earth.wasm?v=pace1',import.meta.url));
     if(!res.ok)throw Error('Earth solver unavailable ('+res.status+')');
     bytes=await res.arrayBuffer();
   }
@@ -59,7 +59,7 @@ export async function createEarth(device,options={}){
     get shared(){return shared},
     get excavator(){return shared?state:undefined},
     get dozer(){return shared?dozerState.state:undefined},
-    preparingBlade:false,editKg:0,timing34,budget21:{snapshots:0,quiet:0,fieldBytes:0},
+    frameEnd40:0,preparingBlade:false,editKg:0,timing34,budget21:{snapshots:0,quiet:0,fieldBytes:0},
     select(machine){
       if(!shared||!['excavator','dozer'].includes(machine))throw Error('Expected a shared earth machine');
       active=machine;return this.state;
@@ -259,7 +259,12 @@ export async function createEarth(device,options={}){
       cooldown=Math.max(0,cooldown-1);timing34.skipped++;return null
     }
     cooldown=0;
-    const started=performance.now(),budget=Math.min(limit,busy?4:5);
+    const started=performance.now();
+    const room=p.frameEnd40&&limit>0?p.frameEnd40-started-(busy?2.6:1.8):Infinity;
+    // With little slack, even a short timer can wake after the next
+    // refresh. Use the dirty CPU rectangle before queuing a risky map.
+    if(room<(busy?3.8:2.6)){timing34.skipped++;return null}
+    const budget=Math.min(room,limit,busy?3:4);
     const job=backend.step(input,readback);
     if(limit<=0)return job;
     let timer;

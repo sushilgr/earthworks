@@ -505,7 +505,7 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    z?.destroy();ms?.destroy();z=tex(w,h,'depth24plus',T.RENDER_ATTACHMENT,aa);zView=z.createView();
    if(aa>1)ms=tex(w,h,fmt,T.RENDER_ATTACHMENT,aa);film.resize(w,h,ms);
  }
- function draw(p,plan,cam,dt,trace21=null){
+ function draw(p,plan,cam,dt,trace21=null,display=null){
    if(trace21)trace21[2]=performance.now();
    if(sizeDue)resize();
    const movers=sandbox?p.earth:p,crane=sandbox?p.crane:p;
@@ -677,7 +677,7 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    if(sandbox&&look!=='survey')probe34.update(encoder,p,data,entries22,paint,look,
         sensors.due(p.clock),sunTick===p.clock && quality<=.9,!!cam.mirrors);
    if(trace21)trace21[5]=performance.now();
-   const out=(target??ctx.getCurrentTexture()).createView();
+   const out=(target??display?.texture(w,h)??ctx.getCurrentTexture()).createView();
    if(trace21)trace21[6]=performance.now();
    paint(encoder.beginRenderPass({colorAttachments:[{view:ms?film.multi:film.resolved,resolveTarget:ms?film.resolved:undefined,loadOp:'clear',clearValue:{r:.69,g:.8,b:.89,a:1},storeOp:ms?'discard':'store'}],depthStencilAttachment:{view:zView,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}}),false);
    if(trace21)trace21[7]=performance.now();
@@ -700,7 +700,7 @@ export async function makeRenderer(canvas,report,targetSize=null,machine='crane'
    }
    prevCab=cam.cab||'';
    film.composite(encoder,out,look,(plan.bloom??28)*.01,false,cam.focus34||0);
-   q.submit([encoder.finish()]);readback?.();
+   q.submit([encoder.finish()]);readback?.();display?.push();
    if(trace21)trace21[8]=performance.now();
  }
  return {draw,prepare,dev,district,sensors,shadows,seams:seams.stats,probe:probe34.stats,transfer22:rows22.stats,pickCab20,cabTriangles:cab20?.triangles,get dust(){return fx?.stats},pick:(cx,cy)=>pickBed(data,canvas.getBoundingClientRect(),cx,cy,terrain?.height),project:xyz=>projectPoint(data,canvas.getBoundingClientRect(),xyz),get culled(){return {drawn,shadowDrawn,total:yard.n/3,buildings:stoneCount,spalls:spallCount,streetVisible:streetCount,streetTotal:parcels.length,furniture:(furniture?.n||0)/3}},info:[gpu.info?.vendor,gpu.info?.architecture,gpu.info?.description].filter(Boolean).join(' '),

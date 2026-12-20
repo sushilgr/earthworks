@@ -47,20 +47,34 @@ export function soil28(y){
  }
  // Seek by solving the same control stream, including every excavator
  // contact. Never synthesize starting material or transplant a height map.
- async function toBlade(){
+ async function toBlade(progress){
    const previous=earth.preparingBlade;
    earth.preparingBlade=true;
+   // Keep a progress paint pending without holding the solve for a slow
+   // compositor. Work is still broken up frequently for controls and layout.
+   let ticket=0;
+   function paint(){
+     progress?.(y.clock/bladeStart39);
+     ticket=requestAnimationFrame(paint)
+   }
+   if(progress&&typeof requestAnimationFrame==='function')ticket=requestAnimationFrame(paint);
    try{
-     let since=performance.now();
+     let since=performance.now(),batch=since;
      while(y.clock<bladeStart39){
        await y.tick(4,command(),false);
-       if(y.clock%32===0&&performance.now()-since>=23){
-         if(globalThis.scheduler?.yield)await globalThis.scheduler.yield();
-         else await new Promise(r=>setTimeout(r,0));
+       if(performance.now()-since>=5){
+         // Keep the cut short, but break the high-priority task chain
+         // at a paint opportunity at least once per work slice.
+         if(performance.now()-batch>=22||!globalThis.scheduler?.yield){
+           await new Promise(done=>setTimeout(done,0));batch=performance.now()
+         }else await globalThis.scheduler.yield();
          since=performance.now()
        }
      }
-   }finally{earth.preparingBlade=previous}
+   }finally{
+     if(ticket)cancelAnimationFrame(ticket);
+     earth.preparingBlade=previous
+   }
  }
  function index(){
    let i=shots.length-1;

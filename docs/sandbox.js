@@ -6,7 +6,7 @@ import {makeRenderer} from './renderer.js';
 import {createCity35} from './physics.js';
 import {createEarth} from './earth.js';
 import {priorSoil,flowSoil} from './storage28.js';
-import {createSoilBed} from './soil_bed.js';
+import {createTerrainBed} from './soil_bed.js';
 import {openingBed22} from './frames22.js';
 import {atlas} from "./atlas.js";
 import {lotCount,streetName,clearance,addresses,createYard,normalize,layout,ground,machines,names,modes,materials,districts,clamp} from './world.js';
@@ -55,14 +55,14 @@ const [r,craneModule,earthBytes35]=await Promise.all([
  makeRenderer(canvas,fail,null,'sandbox',fromURL,n=>{
     if(!failed)txt('error',n<32?'Preparing surfaces · '+n+' of 32 layers':'Preparing materials and lighting…')
  }),
- loadBinary35('./physics.wasm?v=impact1').then(b=>WebAssembly.compile(b)),
- loadBinary35(priorSoil?'./earth-impact.wasm?v=soil1':flowSoil?'./earth-flow.wasm?v=blade1':'./earth.wasm?v=blade1')
+ loadBinary35('./physics.wasm?v=pace1').then(b=>WebAssembly.compile(b)),
+ loadBinary35(priorSoil?'./earth-impact.wasm?v=soil1':flowSoil?'./earth-flow.wasm?v=blade1':'./earth.wasm?v=pace1')
 ]);
 let ceiling20=params.has('study21')||params.get('quality')==='detail'?1:params.get('quality')==='light'?.72:.88;
 r.setScale(ceiling20);
 // A short, bit-checked prefix also prevents a cold Metal readback
 // delaying the first visible arm pose after an idle menu or a restart.
-const bed22=openingBed22(await createSoilBed(r.dev));
+const bed22=openingBed22(await createTerrainBed(r.dev));
 const [earth,[rig,...cranes]]=await Promise.all([createEarth(r.dev,{backend:bed22,bytes:earthBytes35}),createCity35(craneModule,lotCount)]);
 
 const yard=createYard(earth,cranes,rig),sound=makeSound(),motor=makeMotor();
@@ -97,7 +97,7 @@ const camera=cameraRig(yard,r,notify,()=>dirty=true,clear);
 const orders=fromURL.contract?desk24(yard,camera,canvas,{clear,pause,notify,download,refresh(){dirty=true;hud()},trial}):null;
 const shift=fromURL.contract?site25(yard,rec,camera,{pause,notify,refresh(){dirty=true;hud()},restore:restore25,trial,params}):null;
 yard.shiftView25=shift;
-let film=null,audit27=null;
+let film=null,audit27=null,display40=null;
 const stills=null;
 $('map25').onclick=()=>$('openMap').click();
 const update23=fromURL.cleanup?installBoard23({yard,camera,regenerate,download,paused:()=>paused,trial}):null;
@@ -163,7 +163,9 @@ $('leave19').onclick=external19;$('switch19').onclick=()=>drive19(cabUnit()==='A
 $('auto19').onclick=()=>{if(yard.order24)return orders.cycle();crew(!yard.crew);hud()};$('run19').onclick=()=>{pause(!paused);hud()};
 function sounds(){ $('sound').innerHTML=icon('M3 9h4l5-4v14l-5-4H3Z '+(voiced?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 9l6 6m0-6-6 6'));$('sound').ariaLabel=voiced?'Mute sound':'Enable sound'}
 $('sound').onclick=async()=>{try{const a=await Promise.all([sound.enable(!voiced),motor.enable(!voiced)]);voiced=!!a[0]&&!!a[1];sounds()}catch{notify('Audio is unavailable')}};
-function pause(on){paused=on;clear();$('pause').innerHTML=icon(on?'M7 5l12 7-12 7Z':'M8 5v14M16 5v14');$('pause').ariaLabel=on?'Resume':'Pause';$('pause').classList.toggle('on',on)}
+function pause(on){
+ if(!on&&paused&&tour&&film?.visible&&yard.clock===0){then=0;acc=0}
+ paused=on;clear();$('pause').innerHTML=icon(on?'M7 5l12 7-12 7Z':'M8 5v14M16 5v14');$('pause').ariaLabel=on?'Resume':'Pause';$('pause').classList.toggle('on',on)}
 function crew(v){
  yard.crew=v;if(!v&&yard.travel)(yard.queue25?yard.queue25.stopTravel():yard.cancelRoute());keys.clear();latched=false;
  if(v){for(const t of [yard.truck,yard.truck2]){const s=seat20(t);s.ignition=true;s.park=false;s.held='';s.range=1}pause(false)}
@@ -381,13 +383,13 @@ function hud(){
  orders?.hud();shift?.hud()
 }
 const submit21=trial?new Float64Array(9):null;
-function redraw(photo=false){
+function redraw(photo=false,display=null){
  const p=yard.plan,t=p.target,show=!photo&&!film?.visible&&!camera.editing&&!document.body.classList.contains('clean')&&yard.active===0&&p.clearance!==1;
  p.marker=show?[...t,.8]:null;p.brush=photo?null:camera.brush;
  if(submit21)submit21[0]=performance.now();
  rec.live(yard);
  if(submit21)submit21[1]=performance.now();
- r.draw(yard,p,film?.pose()||camera.pose(),Math.min(.12,Math.max(0,(yard.clock-drawAt)/240)),submit21);if(stills&&film)stills(film.shot,yard.clock);drawAt=yard.clock;dirty=false
+ r.draw(yard,p,film?.pose()||camera.pose(),Math.min(.12,Math.max(0,(yard.clock-drawAt)/240)),submit21,display);if(stills&&film)stills(film.shot,yard.clock);drawAt=yard.clock;dirty=false
 }
 function download(bytes,name){const a=document.createElement('a');a.href=URL.createObjectURL(bytes);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function capture(){redraw(true);dirty=true;return new Promise((ok,bad)=>canvas.toBlob(b=>b?ok(b):bad(Error('No rendered frame')),'image/png'))}
@@ -424,9 +426,8 @@ async function regenerate(p,structure=false,initial=false){
    // The chapter cut has its own cover. Give the compositor a turn
    // between bed preparation, world reset and the new camera submission.
    if(film?.transition){
-     const surface=ground(seed);
      await new Promise(requestAnimationFrame);
-     yard.generate(p,surface);
+     await yard.generate(p,ground(seed),()=>new Promise(requestAnimationFrame));
      await new Promise(requestAnimationFrame)
    }else yard.generate(p);
    resetSeats(yard);drawAt=0;acc=0}
@@ -585,7 +586,7 @@ async function finishTrial(t){
 import {presentation21,frameLog21} from './pacing21.js';
 import {motionClock as makeDisplayClock,recoverySlot35} from './motionClock.js';
 const frameTicks=makeDisplayClock(),present21=presentation21(),batch35=recoverySlot35();
-let hudWork21=0;
+let hudWork21=0,lastTourFrame=-Infinity;
 let motionCount=0,motionClock=-1,frames=0,elapsed=0,low=0,high=0,probe=0,latency=0;
 const endTick=(feature?175:fromURL.contract?(params.has('extended26')?195:125):fromURL.cleanup?310:stress?15:fromURL.fleet?(params.has('quick')?8:fromURL.perimeter?100:235):fromURL.haul?98:params.has('extended')?48:fromURL.clearance===2?29:fromURL.clearance===1?28:fromURL.lot>=3?23:28)*240;
 function trialEnded20(){
@@ -608,10 +609,10 @@ function loop(t){
  if(active){
    // Submit the first solve immediately when starting at rest. The pose
    // appears in the first 60 Hz slot, instead of waiting two intervals.
-   const seedStep=dt===0&&yard.clock===0&&fixed&&!working&&!slow;
+   const seedStep=dt===0&&(yard.clock===0||bladeOnly&&film?.visible&&drawAt===yard.clock&&dirty)&&fixed&&!working&&!slow;
    acc=Math.min(60,acc+(seedStep?4:0)+frameTicks(dt,fixed)*(film?.rate?.()??(slow?.25:1)));
    slot21=slot21||acc>=3.99999;
-   const due35=batch35(t,dt,working?0:acc,fixed);
+   const due35=batch35(t,dt,working?0:acc,fixed,!!film?.visible);
    if(due35&&(!sample||!trialEnded20())){
      let n=due35;if(sample)n=Math.min(n,endTick-yard.clock);
      // Stop catch-up batches exactly at the next exposure, so two or
@@ -622,11 +623,20 @@ function loop(t){
      acc-=n;const oldLot=yard.plan.lot,cmd=actions(),snap=sample,start=performance.now();
      // Preserve 60 Hz contact boundaries even on a 30 Hz display.
      // A delayed frame may require two or three complete physics updates.
+     const guided=!!(film?.visible&&film.command);
      async function advance(){
-       // On a dense collapse, return the already submitted frame to the
-       // compositor before solving the next one. Keep the captured inputs
-       // and fixed timestep. The working flag prevents concurrent updates.
-       if(fixed&&yard.stats.broken-yard.stats.sleeping>500&&globalThis.scheduler?.yield)await globalThis.scheduler.yield();
+       // Give the compositor one coherent, already-solved pose before
+       // advancing the next four substeps. Keep input and simulation time
+       // tied to this slot even when the new contact pass finishes late.
+       if(fixed){
+         if(globalThis.scheduler?.yield)await globalThis.scheduler.yield();
+         else await Promise.resolve();
+         // A pause, reset or handoff can arrive during the yield.
+         if(paused||resetting||camera.editing||document.hidden||guided&&!film?.visible)return null;
+         // In a recovery burst there may be just one half-slot before
+         // the next pose. Prefer a short local grid solve if needed.
+         earth.frameEnd40=t+(n===4&&acc>=1.99999?7.8:15.3)
+       }
        if(!fixed)return yard.tick(n,cmd);
        let inputs;
        for(let i=0;i<n;i+=4){
@@ -640,6 +650,7 @@ function loop(t){
        return inputs;
      }
      working=advance().then(inputs=>{
+        if(!inputs)return;
         if(oldLot!==yard.plan.lot){
           if(!trial)history.replaceState(null,'',address(yard.plan));
           if(yard.active===2&&camera.index!==0)camera.view(camera.index);
@@ -648,17 +659,22 @@ function loop(t){
         if(voiced&&!paused&&!camera.editing){sound.fixtures(yard.furniture,yard.plan.site);sound.update(yard.crane.state,yard.crane.events,inputs.crane,n/240,yard);motor.update(earth.state,inputs[earth.state.machine],n/240,yard,inputs)}
         if(snap){const e=earth.excavator;snap.cost.push(performance.now()-start);snap.mass=Math.max(snap.mass,Math.abs(e.massErrorKg));snap.peak=Math.max(snap.peak,e.mpmCount)}
         dirty=true;
-     }).catch(fail).finally(()=>working=null)
+     }).catch(fail).finally(()=>{earth.frameEnd40=0;working=null})
    }
  }
  const redrawHUD21=!active&&dirty;
- const drawNow21=(dirty||(active&&(!fixed||drawAt!==yard.clock)))&&present21(t,slot21,active,!!sample&&trialEnded20());
+ // The final step changes to a paused state as soon as it solves.
+ // Keep its normal time slot on fast displays instead of flashing it early.
+ const ending=tour&&film?.visible&&paused&&(film.phase==='done'||film.transition)&&drawAt!==yard.clock;
+ const drawNow21=(!ending||t-lastTourFrame>=12.5)&&(dirty||(active&&(!fixed||drawAt!==yard.clock)))&&present21(t,slot21,active,!!sample&&trialEnded20());
  // At high refresh rates do not submit a second HDR pass for the same solved pose.
  // The motion counter below only credits advances of the physics clock.
  if(drawNow21){
    if(sample)sample.draws++;
    const startDraw=performance.now(),captureDue=r.sensors.due(yard.clock);
-   redraw();audit27?.(t,paused);
+   const display=display40?.active&&film?.visible&&(active||ending)
+     ?display40.select(film.phase==='city'?'city':'soil',yard.clock):null;
+   redraw(false,display);if(tour)lastTourFrame=t;film?.submitted?.(t);audit27?.(t,paused);
    if(sample&&sample.lastClock!==yard.clock){
      // Times for distinct solved poses only. Keep CPU submission intervals
      // separate from the browser animation timestamps. Neither measures scan-out.
@@ -685,9 +701,11 @@ function loop(t){
    elapsed+=dt;frames++;if(motionClock!==drawAt){motionClock=drawAt;motionCount++}
    if(elapsed>=1000){
      const hz=1000*motionCount/elapsed;txt('hz',Math.round(1000*motionCount/elapsed));motionCount=frames=elapsed=0;
-     low=hz<57&&latency>11&&!slow&&(film?.rate?.()??1)===1?low+1:0;high=hz>59.6&&latency<7.5?high+1:0;
+     low=hz<57&&latency>11&&!slow&&(film?.rate?.()??1)===1?low+1:0;// On a synchronized canvas, queue completion includes the wait for
+     // refresh. Restore guided quality at a covered cut after stable motion.
+     high=hz>59.6&&latency<(film?.visible?22:7.5)?high+1:0;
      if(low>=2&&r.scale>.62&&!(hz>=29&&hz<=31&&latency<24)){r.setScale(Math.max(.62,r.scale-.12));low=high=0}
-     if(high>=24&&r.scale<ceiling20){r.setScale(Math.min(ceiling20,r.scale+.06));low=high=0}
+     if(!film?.visible&&high>=24&&r.scale<ceiling20){r.setScale(Math.min(ceiling20,r.scale+.06));low=high=0}
    }
  }
  requestAnimationFrame(loop);
@@ -754,14 +772,28 @@ sounds();yard.restoring25=true;await warm20();yard.restoring25=false;earth.readb
 if(play||lab||tour)entry28({y:yard,lab,notify,refresh(){dirty=true;hud()}});
 if(tour){
  const qa28=null;
- film=tour28({y:yard,soilOnly,bladeOnly,pause,paused:()=>paused,sound:()=>voiced,toggle:()=>$('sound').onclick(),
+ const timing=params.get('timing')==='1';
+ if(!trial&&params.get('buffer')!=='0'&&params.get('quality')!=='light'){
+   try{
+     const {tourDisplay40}=await import('./tourDisplay40.js?v=pace1');
+     display40=await tourDisplay40(canvas,r.dev,timing,()=>{dirty=true})
+   }catch{display40=null}
+ }
+ film=tour28({y:yard,soilOnly,bladeOnly,timing,display:display40,pause,paused:()=>paused,sound:()=>voiced,toggle:()=>$('sound').onclick(),
    async reset(p){await regenerate(p,false,true);acc=0;then=0;drawAt=0},
-   handoff(){choose(yard.active);pause(true);dirty=true;history.replaceState(null,'',address(yard.plan));notify('You have control · Space to resume · C to build')},
+   async prime(){
+     if(high>=10&&r.scale<ceiling20){
+       r.setScale(Math.min(ceiling20,r.scale+.06));high=low=0
+     }
+     drawAt=yard.clock;redraw();await r.done();
+     await new Promise(requestAnimationFrame);then=0;acc=0
+   },
+   handoff(){display40?.dispose();display40=null;choose(yard.active);pause(true);dirty=true;history.replaceState(null,'',address(yard.plan));notify('You have control · Space to resume · C to build')},
    refresh(){dirty=true;hud()},finished:qa28?.done});
  if(bladeOnly){
    txt('loading','Preparing the blade pass…');
    txt('error','Running the excavator cut and pour');
-   await film.prepareBlade();
+   await film.prepareBlade(v=>txt('error','Running the excavator cut and pour · '+Math.round(v*100)+'%'));
    drawAt=yard.clock;acc=0;then=0
  }
  if(qa28)audit27=(t,p)=>qa28.draw(t,p,film.phase);

@@ -16,6 +16,14 @@ Choose **Mixed**, **Brick** or **Concrete** before you start the tour. You can c
 
 The [impact film](https://sushilgr.github.io/earthworks/update.html) uses matching crane inputs in the original and updated alpha. Choose [Compare](https://sushilgr.github.io/earthworks/update.html#compare) to go straight to the split screen or [Rigging](https://sushilgr.github.io/earthworks/update.html#rigging) to inspect the linkage. Choosing a chapter updates the address so you can share it. **Try the brick wall** starts the same scenario in the live tour.
 
+## Check frame timing
+
+Use the [full tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&timing=1), [earthmoving](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick&timing=1) or the [blade pass](https://sushilgr.github.io/earthworks/?tour=blade&wall=brick&timing=1). Start the full tour with **Start tour**. Keep that tab visible at normal speed and let the run finish. If the run is interrupted, use **Replay** for a fresh measurement.
+
+The timing panel counts distinct poses sent to the canvas. **Buffered canvas** uses a short queue during the guided tour. **Take control** switches immediately to the direct canvas. Use the [direct tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&timing=1&buffer=0) to compare both paths.
+
+Lower **P99** and **Max** values mean more even delivery. At 60 FPS, frames are about 16.7 ms apart. **Skipped** counts intermediate poses the display loop missed while the physics caught up. Compare the same wall, window size, quality and power mode. See [playback measurements](UPDATE.md#measure-playback) for the test conditions.
+
 ## Playground
 
 Select the crane with **3**. Hold **F** to draw the ball back and release to strike. Compare a short pull with a long one. Drag to orbit and scroll to zoom.

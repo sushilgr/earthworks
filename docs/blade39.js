@@ -84,17 +84,26 @@ export class BladeSkin39 {
 // tabulates metres over its base grid. Both views add the same road relief.
 const N=201,CELL=.14,EDGE=14;
 const smooth=t=>{t=cap(t);return t*t*(3-2*t)};
+function edgeHeight(heights,offsets,index,ix,iy){
+ const margin=Math.min(ix,iy,200-ix,200-iy);
+ const h=heights[index]+(offsets?offsets[index]:0);
+ return margin>=6?h:-.02+(h+.02)*smooth(margin/6)
+}
 // Match the exact alternating triangle split and the per-vertex apron taper.
 // Pointer hits follow the surface a player can see, including steep cell edges.
 export function meshHeightAt(heights,x,y,offsets){
  if(!heights||Math.max(Math.abs(x),Math.abs(y))>=EDGE)return -.02;
  const u=x/CELL+100,v=y/CELL+100,i=Math.min(199,Math.floor(u)),j=Math.min(199,Math.floor(v));
  const a=u-i,b=v-j,k=i+N*j;
- const at=(index,ix,iy)=>{
-  const margin=Math.min(ix,iy,200-ix,200-iy);const h=heights[index]+(offsets?offsets[index]:0);
-  return margin>=6?h:-.02+(h+.02)*smooth(margin/6);
- };
- const l=at(k,i,j),r=at(k+1,i+1,j),s=at(k+N,i,j+1),t=at(k+N+1,i+1,j+1);
+ // Interior triangles never use the edge taper. The rolling strip and
+ // exposed bank sample thousands of these points on a single frame.
+ let l,r,s,t;
+ if(!offsets&&i>=6&&i<194&&j>=6&&j<194){
+   l=heights[k];r=heights[k+1];s=heights[k+N];t=heights[k+N+1]
+ }else{
+   l=edgeHeight(heights,offsets,k,i,j);r=edgeHeight(heights,offsets,k+1,i+1,j);
+   s=edgeHeight(heights,offsets,k+N,i,j+1);t=edgeHeight(heights,offsets,k+N+1,i+1,j+1)
+ }
  if((i+j)&1)return a>b?l+(r-l)*a+(t-r)*b:l+(t-s)*a+(s-l)*b;
  return a+b<1?l+(r-l)*a+(s-l)*b:t+(s-t)*(1-a)+(r-t)*(1-b);
 }

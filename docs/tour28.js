@@ -10,7 +10,44 @@ export function terrainTour37(name){
  const {material,material1}=materialTour34(name);
  return {...plan28,material,material1}
 }
-export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finished,soilOnly=false,bladeOnly=false}){
+// A frame is a distinct pose submitted in an animation callback. Repeated
+// draws and the covered chapter cut do not add samples. Charge the interval
+// crossing 12.7 seconds to the excavator, up to first blade contact.
+export function tourFrames40(){
+ let previous=null,invalid=false,count=0;
+ const machines=['Crane','Excavator','Bulldozer'];
+ const bins=machines.map(()=>[]);
+ return {
+   get count(){return count},
+   interrupt(){invalid=true},
+   add(scene,tick,now,submit=now){
+     if(scene==='done')scene='soil';
+     if(scene!=='city'&&scene!=='soil')return;
+     if(previous?.scene===scene){
+       const n=tick-previous.tick;
+       if(n===0)return;
+       const ms=now-previous.time;
+       if(n<0||n%4||ms<=0)invalid=true;
+       else bins[scene==='city'?0:previous.tick<3048?1:2].push([ms,n/4-1,submit-previous.submit])
+     }
+     count++;previous={scene,tick,time:now,submit}
+   },
+   report(){
+     if(invalid)return null;
+     const rows=[];
+     for(const [i,v] of bins.entries()){
+       if(!v.length)continue;
+       const ms=v.map(a=>a[0]).sort((a,b)=>a-b);
+       const missed=v.reduce((n,a)=>n+a[1],0);
+       const peakSubmit=v.reduce((p,a)=>Math.max(p,a[2]),0);
+       const fps=1000*ms.length/ms.reduce((s,x)=>s+x,0);
+       rows.push({machine:machines[i],fps,p99:ms[Math.ceil(ms.length*.99)-1],max:ms[ms.length-1],missed,peakSubmit})
+     }
+     return rows
+   }
+ }
+}
+export function tour28({y,pause,paused,sound,toggle,reset,prime,refresh,handoff,finished,soilOnly=false,bladeOnly=false,timing=false,display=null}){
  const wrap=document.createElement('section');
  wrap.id='tour28';wrap.setAttribute('aria-label','Live Playground tour');
  wrap.innerHTML=`<div class="top"><a href="./start.html" aria-label="Earthworks main menu"><i></i>Earthworks</a><span>Playground &nbsp; / &nbsp; Live tour</span><button data-act="inspect" aria-expanded="false" aria-controls="physics34" title="Show the physics for this shot · I">Physics</button><button data-act="sound">Sound on</button><a href="./start.html">Exit</a></div>
@@ -30,6 +67,58 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
  const instruments=el('#physics34'),labels=[...instruments.querySelectorAll('dt')],values=[...instruments.querySelectorAll('dd')];
  const heading=instruments.querySelector('span');
  let inspect=false,peak=null,seen=0,window34=0;
+ let timer=timing?tourFrames40():null;
+ function interrupt(){
+   if(visible&&active()&&!changing)timer?.interrupt()
+ }
+ if(timing)document.addEventListener('visibilitychange',interrupt);
+ // Preserve both clocks. The frame table follows the last canvas when the
+ // worker received every pose. Also expose upstream stalls and their cost.
+ let closing=false,waiting=false;
+ function readings(){
+   const source=timer?.report();
+   if(!source?.length)return null;
+   const history=display?.records;
+   if(!history?.length)return {rows:source,source};
+   const shown=tourFrames40();
+   let n=0;
+   for(const part of history)for(const r of part.rows){
+     shown.add(part.scene,r[0],r[1],r[2]);n++
+   }
+   const rows=shown.report();
+   if(!rows||n!==timer.count||source.length!==rows.length||
+      rows.some((r,i)=>r.machine!==source[i].machine||r.missed!==source[i].missed))return null;
+   return {rows,source,buffered:true}
+ }
+ function card(){
+   const info=readings();timer=null;
+   const panel=document.createElement('aside');
+   panel.id='timing40';panel.setAttribute('aria-label','Live tour frame timing');
+   if(info){
+     const peak=Math.max(...info.source.map(v=>v.peakSubmit));
+     const final=Math.max(...info.rows.map(v=>v.peakSubmit));
+     const body=info.rows.map(v=>'<tr><th scope="row">'+v.machine+'</th><td>'+v.fps.toFixed(2)+
+       '</td><td>'+v.p99.toFixed(1)+'</td><td>'+v.max.toFixed(1)+'</td><td>'+v.missed+'</td></tr>').join('');
+     panel.innerHTML='<strong>Frame timing</strong><table><thead><tr><th>Machine</th><th>FPS</th><th>P99</th><th>Max</th><th>Skipped</th></tr></thead><tbody>'+
+       body+'</tbody></table>'+(info.buffered?'Buffered canvas':'Direct canvas')+' · Intervals in ms · Fades excluded'+
+       (info.buffered?'<br>Longest canvas transfer gap '+final.toFixed(1)+' ms':'')+
+       '<br>Longest gap between submissions '+peak.toFixed(1)+' ms'
+   }else panel.textContent='Timing interrupted. Replay at normal speed in this tab.';
+   wrap.append(panel)
+ }
+ async function finish(){
+   waiting=true;
+   if(display?.active)await display.drain();
+   if(!visible)return;
+   if(timer)card();
+   closing=waiting=false;
+   refresh();finished?.({broken,...result})
+ }
+ function submitted(t){
+   if(!visible||waiting)return;
+   timer?.add(state,y.clock,t,performance.now());
+   if(state==='done'&&closing)void finish()
+ }
  let selected=wallNames[y.plan.material1]||'mixed';
  const titles={mixed:'Break the infill and watch the lintel drop.',brick:'Watch a local break spread through the upper floors.',concrete:'See how a cast wall responds to two hard strikes.'};
  const choices=el('.wall34');
@@ -93,7 +182,7 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
  }
 
  function hud(){
-   if(!visible)return;
+   if(!visible||closing)return;
    instruments.hidden=!inspect;btn('inspect').setAttribute('aria-expanded',String(inspect));
    gauges();
    const t=y.clock/240,s=state,done=s==='done',ready=s==='ready',live=active(),stop=live&&paused();
@@ -117,16 +206,32 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
  async function audio(){if(sound()!==wants)await toggle();wants=sound();hud()}
  async function chapter(toSoil){
    if(changing)return;
-   changing=true;slow=false;pause(true);wrap.classList.add('cut');buttons.forEach(b=>b.disabled=true);
+   // The completion card may be repainted while its curtain fades.
+   // Start a fresh measurement only once the new camera is ready.
+   const restart=timing&&(state==='done'||state==='ready');
+   if(restart){el('#timing40')?.remove();timer=null}
+   changing=true;slow=false;pause(true);buttons.forEach(b=>b.disabled=true);
+   if(display?.active&&state==='city'&&y.clock>=2880)await display.drain();
+   wrap.classList.add('cut');
    if(toSoil)broken=y.stats.broken;
    await new Promise(r=>setTimeout(r,280));
+   display?.arm(state==='done'||state==='ready');
    state='change';dirt=null;result=null;peak=null;seen=window34=0;
    // Use the chosen construction on the second pad too. A fresh world
    // resets every body and contact while preserving immutable wall meshes.
    await reset(toSoil?terrainTour37(selected):materialTour34(selected));
    if(toSoil)dirt=soil28(y);else broken=0;
-   if(bladeOnly){pause(true);await dirt.toBlade()}
-   state=toSoil?'soil':'city';changing=false;buttons.forEach(b=>b.disabled=false);
+   pause(true);
+   if(bladeOnly){
+     const curtain=el('.curtain');
+     try{await dirt.toBlade(v=>put(curtain,'Preparing blade pass · '+Math.round(v*100)+'%'))}
+     finally{put(curtain,'')}
+   }
+   // Submit the first view under cover before advancing simulation time.
+   state=toSoil?'soil':'city';
+   await prime?.();
+   if(restart)timer=tourFrames40();
+   changing=false;buttons.forEach(b=>b.disabled=false);
    pause(false);refresh();wrap.classList.remove('cut')
  }
  function solved(){
@@ -135,20 +240,22 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
    contact34();
    if(state==='city'&&y.clock>=2880){void chapter(true);return true}
    if(state==='soil'&&dirt.done){
-     state='done';result=dirt.report();pause(true);refresh();finished?.({broken,...result});return true
+     closing=true;state='done';result=dirt.report();pause(true);refresh();return true
    }
    return false
  }
  function act(a){
-   if(changing||!visible)return;
+   if(changing||closing||!visible)return;
    if(wallNames.includes(a)){void chooseWall(a);return}
    if(a==='start'&&state==='ready'){state='city';void audio();pause(false)}
    if(a==='sound'){wants=!wants;if(state!=='ready')void audio()}
    if(a==='next'){if(state==='ready')void audio();void chapter(soilOnly||state!=='done')}
    if(a==='inspect')inspect=!inspect;
+   if(a==='speed'||a==='pause'){interrupt();display?.suspend()}
    if(a==='speed'&&active())slow=!slow;
    if(a==='pause'&&active())pause(!paused());
    if(a==='play'&&state!=='ready'){
+     if(timing)document.removeEventListener('visibilitychange',interrupt);
      visible=false;wrap.remove();document.body.classList.remove('show27','directed27');
      handoff();return
    }
@@ -162,10 +269,10 @@ export function tour28({y,pause,paused,sound,toggle,reset,refresh,handoff,finish
    if(e.key==='Escape')location.assign('./start.html');
    if(a){e.preventDefault();act(a)}
  }
- async function prepareBlade(){
+ async function prepareBlade(progress){
    if(!bladeOnly)return;
    changing=true;
-   try{await dirt.toBlade()}finally{changing=false}
+   try{await dirt.toBlade(progress)}finally{changing=false}
  }
- return {pose,solved,hud,key,rate,command,prepareBlade,get visible(){return visible},get phase(){return state},get transition(){return changing}}
+ return {pose,solved,hud,key,rate,command,prepareBlade,submitted,get visible(){return visible},get phase(){return state},get transition(){return changing}}
 }
