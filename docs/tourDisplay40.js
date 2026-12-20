@@ -1,21 +1,22 @@
 import {tourAudioDelay40} from './audio27.js';
 
-// Five frames at startup leave four spare poses after the first transfer.
+// Nine frames at startup leave eight spare poses after the first transfer.
 // Player input, sensors and free play always use the direct canvas.
-const depth=5;
+const depth=9;
 export async function tourDisplay40(canvas,device,timed,repaint){
  if(!globalThis.Worker||!globalThis.OffscreenCanvas||!globalThis.createImageBitmap||
     !canvas.transferControlToOffscreen||!OffscreenCanvas.prototype.transferToImageBitmap)return null;
  let worker,view,source,output,active=false,closed=false;
  let serial=0,sent=0,received=0,tick=-1,scene='',pending=null,timeout=0;
- let log=[],complete=false;
+ let log=[],complete=false,shown=-1;
+ const overlays=[];
  const acknowledge=value=>{
    if(!pending)return;
    const fn=pending;pending=null;
    clearTimeout(timeout);fn(value)
  };
  function clear(trim=false){
-   active=false;tick=-1;scene='';sent=received=0;complete=false;
+   active=false;tick=shown=-1;scene='';sent=received=0;complete=false;overlays.length=0;
    if(view)view.style.visibility='hidden';
    acknowledge(false);
    if(!closed)worker.postMessage({clear:true,serial:++serial,trim})
@@ -50,7 +51,7 @@ export async function tourDisplay40(canvas,device,timed,repaint){
    view=document.createElement('canvas');view.id='tourScreen40';view.setAttribute('aria-hidden','true');
    view.style.visibility='hidden';canvas.after(view);
    const surface=view.transferControlToOffscreen();
-   worker=new Worker(new URL('./screen40.js?v=pace1',import.meta.url),{type:'module',name:'Earthworks display'});
+   worker=new Worker(new URL('./screen40.js?v=pace2',import.meta.url),{type:'module',name:'Earthworks display'});
    const ready=new Promise(ok=>{
      pending=ok;timeout=setTimeout(()=>acknowledge(false),1800)
    });
@@ -62,7 +63,10 @@ export async function tourDisplay40(canvas,device,timed,repaint){
      if(d.ready){acknowledge(true);return}
      if(d.serial!==serial||!active)return;
      received=d.count;
-     view.style.visibility='visible';
+     view.style.visibility='visible';shown=d.tick;
+     let latest;
+     while(overlays.length&&overlays[0].tick<=shown)latest=overlays.shift();
+     latest?.paint();
      if(d.end){
        if(sent!==received){dispose();return}
        if(timed)log.push({scene,rows:d.rows});
@@ -78,10 +82,17 @@ export async function tourDisplay40(canvas,device,timed,repaint){
  return {
    arm,suspend,dispose,
    get active(){return active},
+   overlay(k,paint){
+     if(!active||complete||k<=shown){paint();return}
+     // A UI refresh may occur more than once per pose. Keep only the last.
+     if(overlays.length&&overlays[overlays.length-1].tick===k)overlays.pop();
+     if(overlays.length>=depth+6)overlays.shift();
+     overlays.push({tick:k,paint})
+   },
    get records(){return complete&&active?log:null},
    select(name,k){
      if(!active||closed||complete||k===tick)return null;
-     if(sent-received>=12||scene&&scene!==name){dispose();return null}
+     if(sent-received>=depth+7||scene&&scene!==name){dispose();return null}
      scene=name;tick=k;
      return this
    },

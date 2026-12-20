@@ -1,6 +1,6 @@
 // A dedicated display clock for the two guided sites. Each bitmap belongs
 // to one solved pose. The worker never simulates, duplicates or blends frames.
-import {motionClock} from './motionClock.js?v=pace1';
+import {motionClock} from './motionClock.js?v=pace2';
 
 const grant=motionClock();
 let surface,ctx,serial=0,depth=0,timed=false,queue=[],rows=[];
@@ -42,9 +42,9 @@ function show(t){
      rows.push([f.tick,t,stamp,performance.timeOrigin+stamp-f.sent])
    }
    if(f.last){
-     postMessage({serial,count,end:true,rows});release();return
+     postMessage({serial,count,tick:f.tick,end:true,rows});release();return
    }
-   if(count===1||count%4===0)postMessage({serial,count})
+   if(count===1||count%2===0)postMessage({serial,count,tick:f.tick})
  }
  // If the source is temporarily empty the next post restarts the clock.
  // A genuinely late slot remains visible in both timing measurements.
@@ -63,7 +63,7 @@ onmessage=({data:f})=>{
    return
  }
  if(f.serial!==serial){f.bitmap.close();return}
- if(queue.length>=9){f.bitmap.close();fail();return}
+ if(queue.length>=depth+4){f.bitmap.close();fail();return}
  queue.push(f);
  if(started||queue.length>=depth||f.last)request()
 }

@@ -53,8 +53,8 @@ In a separate test the dozer cut through a symmetric bank and backed clear. We m
 The rested surface stayed unchanged through the final second. The test also covered wet and dry soil, a parked machine, a raised blade and a repeated level pass. The left and right indicators in the live tour record cumulative mass flowing off the rolling layer. A grain can cross the blade more than once. Use the final terrain for volume comparisons.
 
 - Across seven sites, 9,240 paired updates matched between the instrumented and release solvers for terrain, particles, the blade surface and loose grains. The largest mass error was below one millionth of a kilogram. The native Unreal excavator and dozer checks passed with CPU soil.
-- The CPU, WebGPU and deliberately delayed GPU paths agreed across 1,840 poses, including 50 readback timeouts. Late results never replaced the accepted terrain.
-- All 65,950 soil pixels in 13 camera checks had positive, finite depth. Hiding the moving blade surface changed 15,759 depth samples. Hiding dust changed no depths or labels. The JavaScript and compiled ray solvers agreed on 139,100 test rays from 20 camera positions. The ray test uses the camera location to check the contact region. The live truck scanners have separate roof origins.
+- In the [blade release](https://github.com/sushilgr/earthworks/tree/613830b1af12c3578e9692165d9281efeda2a65e), the CPU, WebGPU and deliberately delayed GPU paths agreed across 1,840 poses, including 50 readback timeouts. Late results never replaced the accepted terrain.
+- In that release, all 65,950 soil pixels in 13 camera checks had positive, finite depth. Hiding the moving blade surface changed 15,759 depth samples. Hiding dust changed no depths or labels. The JavaScript and compiled ray solvers agreed on 139,100 test rays from 20 camera positions. The ray test uses the camera location to check the contact region. The live truck scanners have separate roof origins.
 
 These checks measure consistency in simulation. Real soil, blade loads and sensor accuracy still need field validation.
 
@@ -93,7 +93,7 @@ Open the [live tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) a
 - **P99** and **Max** show the 99th percentile and longest intervals in milliseconds, using browser animation timestamps. A steady 60 FPS averages 16.67 ms between poses.
 - **Skipped** counts intermediate poses omitted during catch-up. The four physics steps per normal pose still run. A delayed frame can be visible even if every pose was submitted.
 
-With **Buffered canvas**, a worker presents the rendered poses in order. The table uses the worker’s animation timestamps. The **longest canvas transfer gap** measures the elapsed time between returns from consecutive bitmap transfers. A short queue adds about four frames of delay to the guided camera. **Take control** clears it. You can [compare the direct canvas](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&timing=1&buffer=0) without the queue.
+With **Buffered canvas**, a worker presents the rendered poses in order. The table uses the worker’s animation timestamps. The **longest canvas transfer gap** measures the elapsed time between returns from consecutive bitmap transfers. A short queue adds about eight frames of delay to the guided camera. **Take control** clears it. You can [compare the direct canvas](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&timing=1&buffer=0) without the queue.
 
 The **longest gap between submissions** uses a clock sampled when the drawing code returns. It measures real elapsed time between CPU submissions across all the machines in that run. A browser can dispatch an animation callback late, so this gap can be longer than the interval in the table.
 
@@ -105,21 +105,27 @@ We ran the brick tour ten times in one foreground Chrome tab on an Apple M3 Pro 
 
 | Machine | Active time | FPS | P99 | Longest interval | Longest transfer gap | Skipped |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Crane | 120.0 s | 60.00 | 18.6 ms | 18.8 ms | 26.7 ms | 0 |
-| Excavator | 127.0 s | 60.00 | 18.6 ms | 18.8 ms | 27.0 ms | 0 |
-| Bulldozer | 93.0 s | 60.00 | 18.6 ms | 18.8 ms | 24.6 ms | 0 |
+| Crane | 120.0 s | 60.00 | 18.3 ms | 18.7 ms | 25.0 ms | 0 |
+| Excavator | 127.0 s | 60.00 | 18.4 ms | 18.7 ms | 25.3 ms | 0 |
+| Bulldozer | 93.0 s | 60.00 | 18.4 ms | 18.7 ms | 25.1 ms | 0 |
 
-Across 20,400 intervals, the animation clock recorded 0 gaps over 33.3 ms and the transfer clock recorded 0. The slowest stretch of 60 consecutive animation intervals within any machine’s segment averaged 59.87 FPS. These results measure browser delivery and exclude physical display scan-out.
+Across 20,400 intervals, the animation clock recorded 0 gaps over 33.3 ms and the transfer clock recorded 0. There were 2 transfer gaps over 25 ms. Within individual machine segments, the slowest 60 consecutive intervals averaged 59.87 FPS on the animation clock and 59.43 FPS on the transfer clock. These results measure browser delivery and exclude physical display scan-out.
 
-The longest gap between main-thread submissions was 54.9 ms. The median time from sending a completed image to handing it to the display canvas was 64.1 ms. That delay gives the worker some reserve if the main thread stalls. Longer stalls and a busy display thread can still cause hitches.
+The longest gap between main-thread submissions was 103.0 ms. The median time from sending a completed image to handing it to the display canvas was 131.1 ms. That delay gives the worker some reserve if the main thread stalls. Longer stalls and a busy display thread can still cause hitches.
 
 Each pass released 858 main fragments, placed 1,480.57 kg of soil and recorded 5.494 m³ each of cut and fill. These measurements cover this machine, display and workload. Other power settings, display refresh rates, background activity and more demanding scenes can change the result.
 
+To check whether the new deadlines changed the soil, we compared CPU, WebGPU and delayed GPU updates across 1,840 poses. The terrain, grains, blade, bucket load and joints matched even when 13 GPU readbacks missed their deadline. At 13 camera positions the counts of visible soil pixels and the depth checks matched the reference. Dust stayed out of the sensor data.
+
 ### Limits under load
 
-In three separate stress runs we paused the main thread for 48 ms five times per tour. The worker delivered all 6,126 poses. The longest gap between canvas transfers was 26.0 ms.
+To test consecutive delays, we blocked the main thread for 72 ms and 48 ms on successive updates in each machine’s segment. We added one more 48 ms pause during each blade pass. Across three stress tours the worker delivered 6,126 of 6,126 poses. The longest main-thread submission gap was 91.5 ms. The longest canvas transfer gap was 25.1 ms.
 
-The queue can run dry. In one standalone earthmoving run during packaging and regression tests, the blade pass had a 133.4 ms gap and skipped 13 poses. After those jobs finished, four fresh earthmoving runs recorded a longest interval of 17.7 ms and 0 skipped poses. The ten-tour table above covers normal playback.
+In a separate check, the [previous build](https://github.com/sushilgr/earthworks/tree/e7ba11c6838d398ccc032fbb2935a5626978beff) hit a 133.4 ms gap on the standalone earthmoving route during packaging and regression tests. An isolated public run also showed an 83.4 ms gap. These delays prompted us to increase the reserve and change how the tour catches up after consecutive stalls.
+
+Four earthmoving passes on this build had a longest canvas interval of 18.7 ms, a longest transfer gap of 25.9 ms and 0 skipped poses. Three [blade-only passes](https://sushilgr.github.io/earthworks/?tour=blade&wall=brick&timing=1) delivered all 1,581 poses at 60.00 FPS. Their longest transfer gap was 18.6 ms.
+
+The buffer remains finite. Tests on a quiet machine cannot guarantee smooth delivery during unrelated heavy work.
 
 ### Additional benchmarks
 

@@ -4,11 +4,32 @@
 // approaches a full refresh. At variable refresh rates the error remains
 // bounded to 7.5 ms. Physics still advances in four 240 Hz substeps.
 export function motionClock(){
- let debt=0;
+ let debt=0,previous=0,pairTime=0,fine=false;
  return function elapsed(dt,fixed){
-   if(dt<=0){debt=0;return 0}
    const ticks=Math.min(100,dt)*.24;
-   if(!fixed){const v=ticks+debt;debt=0;return v}
+   if(dt<=0||!fixed){
+     const v=dt<=0?0:ticks+debt;
+     debt=previous=pairTime=0;fine=false;
+     return v
+   }
+   // At 240 Hz two callbacks share a half-step. Rounding each
+   // one separately alternates early and late frames. Use accumulated
+   // time here, with hysteresis so timestamp jitter cannot switch modes
+   // every few callbacks near the high-refresh boundary.
+   if(previous){
+     const pair=previous+dt;
+     pairTime=pairTime?(pairTime+pair)*.5:pair;
+     if(pairTime<14)fine=true;
+     else if(pairTime>16)fine=false
+   }
+   previous=dt;
+   if(fine){
+     const available=ticks+debt;
+     // Allow 0.4 physics ticks of timestamp jitter at a slot boundary.
+     const grant=2*Math.max(0,Math.floor((available+.4)*.5));
+     debt=available-grant;
+     return grant
+   }
    let grant=2*Math.round(ticks*.5);
    debt+=ticks-grant;
    if(Math.abs(debt)>=1.8){
@@ -25,9 +46,9 @@ export function motionClock(){
 // allow adjacent late slots to catch up one pose at a time. A modest
 // delay gets two display periods. A gap of up to four full poses can
 // recover for at most 67 ms before the normal catch-up path takes over.
-// A guided camera can tolerate more lag than player input. Allow at
-// most one capped clock grant and two ordinary callbacks for recovery,
-// and only on a recently proven fast display. This never extends an active deadline.
+// Guided playback can absorb two adjacent delays. A proven fast display
+// gets at most two capped clock grants to catch up. This never extends
+// an active deadline and three consecutive slow callbacks end recovery.
 // Taking control, a pause or a sustained refresh drop ends this path.
 export function recoverySlot35(){
  let fastUntil=0,lastFast=-Infinity,repayBy=0,quick=0,deferred=false,grace=0,cinematic=false;
@@ -49,14 +70,17 @@ export function recoverySlot35(){
        if(cinematic||ticks<9.99999||spare&&(n===8||dt>=20)){
          deferred=true;
          grace=cinematic?2:spare&&dt>=20?1:0;
-         repayBy=now+(cinematic?100+2000/60:!spare?0:n===8?1000/30:1000/15);
+         repayBy=now+(cinematic?200:!spare?0:n===8?1000/30:1000/15);
          return 4
        }
-     }else if(now<repayBy&&ticks<=(cinematic?26:18)+.00001){
+     }else if(now<repayBy&&ticks<=(cinematic?36:18)+.00001){
        // A callback at 75 Hz or faster still pays back time relative
        // to 60 Hz. It need not consume a guided tour's slow-slot budget.
-       if(quick>0||cinematic&&dt<=1000/75)return 4;
-       if(grace&&dt<(cinematic?1000/30:18.5)){grace--;return 4}
+       if(quick>0||cinematic&&dt<=1000/75){
+         if(cinematic)grace=2;
+         return 4
+       }
+       if(grace&&(cinematic||dt<18.5)){grace--;return 4}
      }
    }
    if(cinematic&&n>=8)lastFast=-Infinity;

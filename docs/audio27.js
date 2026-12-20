@@ -7,9 +7,12 @@ let shared,screenDelay=0;
 export function tourAudioDelay40(value){
  screenDelay=Math.min(.14,Math.max(0,value));
  if(shared?.sync){
-   const t=shared.ctx.currentTime;
-   shared.sync.delayTime.cancelScheduledValues(t);
-   shared.sync.delayTime.setTargetAtTime(screenDelay,t,.009)
+   const {sync,ctx}=shared;
+   // Crossfade instead of sweeping pitch when giving control to the player.
+   for(const [node,v] of [[sync.direct,screenDelay?0:1],[sync.queued,screenDelay?1:0]]){
+     node.gain.cancelScheduledValues(ctx.currentTime);
+     node.gain.setTargetAtTime(v,ctx.currentTime,.006)
+   }
  }
 }
 // Crane, crawlers and truck feed ONE output and limiter. Independent contexts
@@ -25,9 +28,13 @@ function createMix(){
  limit.attack.value=.003;limit.release.value=.19;
  for(let i=0;i<curve.length;i++)curve[i]=.83*Math.tanh((i/1024-1)*1.43);
  clip.curve=curve;
- bus.connect(color);color.connect(limit);limit.connect(clip);const sync=screenDelay?ctx.createDelay(.2):null;
- if(sync){
-   sync.delayTime.value=screenDelay;clip.connect(sync);sync.connect(ctx.destination)
+ bus.connect(color);color.connect(limit);limit.connect(clip);
+ let sync=null;
+ if(screenDelay){
+   const delay=ctx.createDelay(.2),direct=ctx.createGain(),queued=ctx.createGain();
+   delay.delayTime.value=screenDelay;direct.gain.value=0;queued.gain.value=1;
+   clip.connect(delay);delay.connect(queued);queued.connect(ctx.destination);
+   clip.connect(direct);direct.connect(ctx.destination);sync={direct,queued}
  }else clip.connect(ctx.destination);
  // Damped wall returns on discrete hits only. No feedback and no tail on
  // ambient beds, so the quiet intervals between working strokes stay quiet.

@@ -145,19 +145,19 @@ export function tour28({y,pause,paused,sound,toggle,reset,prime,refresh,handoff,
    }
    seen=s.impacts;
  }
- function gauges(){
+ function gauges(write){
     if(!inspect)return;
-    const update=(i,key,value)=>{put(labels[i],key);put(values[i],value)};
+    const update=(i,key,value)=>{write(labels[i],key);write(values[i],value)};
     if(!dirt){
       const p=y.cranes[y.plan.lot],f=p.fractureStats,ball=y.crane.state;
-      put(heading,peak?'Peak contact  /  '+(window34+1):'Wrecking ball');
+      write(heading,peak?'Peak contact  /  '+(window34+1):'Wrecking ball');
       update(0,peak?'Impact speed':'Ball speed',(peak?peak.speed:Math.hypot(...ball.velocity)).toFixed(2)+' m/s');
       update(1,'Normal energy',peak?(peak.energy/1000).toFixed(1)+' kJ':'—');
       update(2,'Angle from normal',peak?peak.angle.toFixed(1)+'°':'—');
       update(3,'Cluster splits',String(f?.splits||0));
     }else{
       const d=y.earth.dozer,e=y.earth.excavator;
-      put(heading,y.active===0?'Excavator':'Bulldozer');
+      write(heading,y.active===0?'Excavator':'Bulldozer');
       const kg=n=>Math.round(n||0).toLocaleString('en-US')+' kg';
       if(y.active===0){
         update(0,'Bucket load',kg(e.bucketKg));
@@ -184,7 +184,6 @@ export function tour28({y,pause,paused,sound,toggle,reset,prime,refresh,handoff,
  function hud(){
    if(!visible||closing)return;
    instruments.hidden=!inspect;btn('inspect').setAttribute('aria-expanded',String(inspect));
-   gauges();
    const t=y.clock/240,s=state,done=s==='done',ready=s==='ready',live=active(),stop=live&&paused();
    if(wrap.dataset.state!==s){wrap.dataset.state=s;
      choices.hidden=soilOnly||(!ready&&!done);syncWall();
@@ -196,9 +195,20 @@ export function tour28({y,pause,paused,sound,toggle,reset,prime,refresh,handoff,
    btn('sound').setAttribute('aria-pressed',String(wants));
    const chapter=bladeOnly?'Bulldozer   /   9 seconds':soilOnly?'Earthmoving   /   22 seconds':dirt?'02   /   Earthmoving':'01   /   Demolition';
    put(el('small'),ready?'Two sites   /   About 35 seconds':done?'Tour complete':chapter+(stop?'   ·   Paused':''));
-   put(el('h1'),ready?'Move a city block':done?'The site is yours':dirt?dirt.title:selected==='brick'&&t>=7.25?(t<9.6?'Follow the falling floors':'Watch the dust roll out'):t<3.27?'Draw the wrecking ball':t<5.92?'Strike the wall':t<8.65?'Line up a second swing':t<10.55?'Strike the pier':'Follow the collapse');
-   put(el('p'),ready?titles[selected]+' Then dig and grade the site. Take control at any time.':done&&bladeOnly?Math.round(y.earth.blade39?.[1]||0)+' kg peak rolling layer   ·   '+result.bladePeakKN.toFixed(1)+' kN peak resistance':done?(dirt&&!broken?Math.round(result.peakLoadKg).toLocaleString('en-US')+' kg peak bucket load':broken+' fragments released')+'   ·   '+result.cutVolumeM3.toFixed(2)+' m³ of terrain reshaped':dirt?dirt.detail+(slow?'   ·   Half speed':''):t<3.27?'Crane   /   Front Street':y.stats.broken+' fragments released'+(rate()<1?'   ·   Half speed':''));
-   el('.meter b').style.transform='scaleX('+(done?1:bladeOnly?Math.max(0,(y.clock-bladeStart39)/(5280-bladeStart39)):soilOnly?t/22:(dirt?12+t:t)/34)+')'
+   // Read loads from the solved pose now, but show them alongside its
+   // image. Keep buttons and pause feedback on the immediate input path.
+   const delayed=display?.active&&live&&!stop&&!changing&&y.clock>(bladeOnly?bladeStart39:0);
+   const ops=delayed?[]:null;
+   const write=delayed?(n,v)=>ops.push([n,v]):put;
+   gauges(write);
+   write(el('h1'),ready?'Move a city block':done?'The site is yours':dirt?dirt.title:selected==='brick'&&t>=7.25?(t<9.6?'Follow the falling floors':'Watch the dust roll out'):t<3.27?'Draw the wrecking ball':t<5.92?'Strike the wall':t<8.65?'Line up a second swing':t<10.55?'Strike the pier':'Follow the collapse');
+   write(el('p'),ready?titles[selected]+' Then dig and grade the site. Take control at any time.':done&&bladeOnly?Math.round(y.earth.blade39?.[1]||0)+' kg peak rolling layer   ·   '+result.bladePeakKN.toFixed(1)+' kN peak resistance':done?(dirt&&!broken?Math.round(result.peakLoadKg).toLocaleString('en-US')+' kg peak bucket load':broken+' fragments released')+'   ·   '+result.cutVolumeM3.toFixed(2)+' m³ of terrain reshaped':dirt?dirt.detail+(slow?'   ·   Half speed':''):t<3.27?'Crane   /   Front Street':y.stats.broken+' fragments released'+(rate()<1?'   ·   Half speed':''));
+   const amount='scaleX('+(done?1:bladeOnly?Math.max(0,(y.clock-bladeStart39)/(5280-bladeStart39)):soilOnly?t/22:(dirt?12+t:t)/34)+')';
+   if(delayed)display.overlay(y.clock,()=>{
+     for(const [n,v]of ops)put(n,v);
+     el('.meter b').style.transform=amount
+   });
+   else el('.meter b').style.transform=amount
  }
  function rate(){return visible&&active()&&slow?.5:1}
  function pose(){if(!visible)return null;return dirt?dirt.pose():state==='ready'?{eye:[18.2,-16.3,9.2],aim:[-4,6.2,3.51],fov:.35}:shot28(y)}

@@ -775,7 +775,7 @@ if(tour){
  const timing=params.get('timing')==='1';
  if(!trial&&params.get('buffer')!=='0'&&params.get('quality')!=='light'){
    try{
-     const {tourDisplay40}=await import('./tourDisplay40.js?v=pace1');
+     const {tourDisplay40}=await import('./tourDisplay40.js?v=pace2');
      display40=await tourDisplay40(canvas,r.dev,timing,()=>{dirty=true})
    }catch{display40=null}
  }
