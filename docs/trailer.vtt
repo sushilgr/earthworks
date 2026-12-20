@@ -1,44 +1,76 @@
 WEBVTT
 
-00:00:02.900 --> 00:00:06.467 line:13%
-Break the supports and gravity takes over.
+00:00:00.050 --> 00:00:02.650 line:14%
+A steel ball strikes brickwork in slow motion.
+Cracks spread and chips fly.
 
-00:00:06.900 --> 00:00:11.333 line:13%
-Bring down five stories on a city block.
+00:00:02.750 --> 00:00:06.500 line:14%
+The supports give way. The upper floors fall
+and split apart when they hit the ground.
 
-00:00:12.000 --> 00:00:14.600 line:13%
-Playground
+00:00:06.650 --> 00:00:11.880 line:14%
+A five-story building collapses on a city block.
+From above, brickwork falls into the street.
 
-00:00:14.800 --> 00:00:20.267 line:13%
-Customize the site, from terrain to rooftops.
+00:00:12.000 --> 00:00:14.750 line:14%
+Playground. Three machines share a waterfront site.
 
-00:00:21.233 --> 00:00:25.767 line:13%
-Tear through walls with a bucket or blade.
+00:00:14.900 --> 00:00:17.600 line:17% position:77% size:40%
+In the site planner, the player
+selects a quarry and raises the relief.
 
-00:00:26.133 --> 00:00:28.400 line:13%
-Sculpt a ridge.
+00:00:17.650 --> 00:00:20.950 line:17% position:77% size:40%
+The player chooses a brick facade,
+adds a floor and generates the block.
 
-00:00:28.833 --> 00:00:32.967 line:13%
-Dig into the bank and lift the soil.
+00:00:21.050 --> 00:00:23.350 line:13%
+The excavator tears into the brickwork.
 
-00:00:33.700 --> 00:00:39.600 line:13%
-Move the same soil from bucket to blade.
+00:00:23.400 --> 00:00:25.950 line:13%
+The dozer blade breaks through a wall.
 
-00:00:40.000 --> 00:00:42.600 line:13%
-Physical AI Lab
+00:00:26.050 --> 00:00:28.450 line:13% position:64% size:64%
+A terrain brush sculpts a ridge.
 
-00:00:42.633 --> 00:00:45.333 line:13%
-Capture RGB, depth and LiDAR together.
+00:00:28.500 --> 00:00:30.450 line:13%
+Soil rolls over the bucket teeth.
 
-00:00:45.467 --> 00:00:48.700 line:13%
-Train rubble detection with simulated labels.
+00:00:30.500 --> 00:00:32.450 line:13%
+The excavator swings the load across the site.
 
-00:00:48.967 --> 00:00:52.667 line:13%
-Coordinate an autonomous fleet.
+00:00:32.500 --> 00:00:35.450 line:13%
+Fine grains stream out of the bucket
+and settle in front of the bulldozer.
 
-00:00:52.833 --> 00:00:56.633 line:13%
-Test driving policies before field trials.
+00:00:35.500 --> 00:00:38.450 line:13%
+The blade rolls the soil upward.
+Loose dirt spills around the edge.
 
-00:00:56.800 --> 00:01:00.000 line:13%
-Earthworks
+00:00:38.500 --> 00:00:39.980 line:13%
+The blade leaves a ridge.
 
+00:00:40.000 --> 00:00:42.550 line:14%
+Physical AI Lab. An excavator gathers rubble
+while two trucks wait.
+
+00:00:42.600 --> 00:00:45.350 line:17%
+An RGB and depth point cloud rotates.
+The roof LiDAR shares its timestamp.
+
+00:00:45.400 --> 00:00:48.950 line:48%
+RGB, depth, reference labels and roof LiDAR.
+Compare the predicted rubble with the labels.
+
+00:00:49.000 --> 00:00:51.220 line:14%
+The excavator loads the first truck.
+
+00:00:51.250 --> 00:00:54.200 line:14%
+As the loaded truck leaves, the second
+truck backs toward the loading bay.
+
+00:00:54.250 --> 00:00:56.780 line:14%
+The first truck tips its bed.
+Driving policies can be tested in simulation.
+
+00:00:56.800 --> 00:01:00.000 line:14%
+Earthworks. The camera pulls back over the yard.

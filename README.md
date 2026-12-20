@@ -4,7 +4,9 @@
 
 [![A steel wrecking ball breaks through the brickwork of a waterfront building. Watch the 30-second impact film.](docs/update.jpg)](https://sushilgr.github.io/earthworks/update.html)
 
-**[Play Earthworks](https://sushilgr.github.io/earthworks/) · [Watch the soil and impact update · 30s](https://sushilgr.github.io/earthworks/update.html) · [Original trailer · 60s](https://sushilgr.github.io/earthworks/trailer.html) · [Explore the sensors](https://sushilgr.github.io/earthworks/sensor28.html)**
+**[Play Earthworks](https://sushilgr.github.io/earthworks/) · [Soil and impact · 30s](https://sushilgr.github.io/earthworks/update.html) · [Full trailer · 60s](https://sushilgr.github.io/earthworks/trailer.html) · [Explore the sensors](https://sushilgr.github.io/earthworks/sensor28.html)**
+
+Both films play silently at **1080p, 60 FPS**. Jump to [demolition](https://sushilgr.github.io/earthworks/trailer.html#demolition), [soil rolling up the blade](https://sushilgr.github.io/earthworks/trailer.html#blade) or [synchronized sensor views](https://sushilgr.github.io/earthworks/trailer.html#sensors). Each player includes chapter links, optional English descriptions and an MP4 download.
 
 What happens after the wall comes down? An excavator can load the fallen masonry into a truck. A dozer can push loose material off the road. The crew has to survey the site again because its own work changes the next route.
 

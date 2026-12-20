@@ -7,7 +7,7 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 | Path under the site root | What opens |
 | --- | --- |
 | `start.html` | Main menu and links to both experiences |
-| `update.html` | 30-second impact comparison, chapter controls, English descriptions and MP4 download |
+| `update.html` | 30-second impact film at 1080p60, chapter controls, English descriptions and MP4 download |
 | `update.html#compare` | Split screen at 00:03. Other chapter links use `#impact`, `#collapse`, `#rigging`, `#settle`, `#materials` or `#light`. |
 | `update.html#soil` | Earthmoving at 00:16. The scoop, pour, landing and blade pass share one continuous playback. |
 | `soil.html` | Matched 18-second comparison with `#scoop`, `#spill`, `#settle`, `#blade`, `#roll`, `#corner` and `#pile` |
@@ -15,7 +15,8 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 | `?tour=soil&wall=brick` | Earthmoving only. Append `&paused=1` to start paused. |
 | `?tour=1&wall=brick` | Brick collapse followed by the earthmoving tour |
 | `?tour=1&wall=brick&timing=1` | Live per-machine timing on the end card. Append `&buffer=0` to test direct canvas delivery. |
-| `trailer.html` | One-minute film, chapter controls and optional text track |
+| `trailer.html` | One-minute trailer at 1080p60 with English descriptions and MP4 download |
+| `trailer.html#lab` | Physical AI Lab at 00:40. Other chapters use `#demolition`, `#playground`, `#design`, `#terrain`, `#blade`, `#sensors` or `#fleet`. |
 | `?tour=1` | Interactive tour with a handoff to free play |
 | `?play=1` | Sandbox and site design tools |
 | `?lab=1` | Live survey, dispatch and sensor recording |
@@ -24,7 +25,7 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 
 ## Serving the assets
 
-The two short films share `film37.css` and `film37.js`. The player loads the comparison video only on the comparison page. Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the films as `video/mp4` and their caption tracks as `text/vtt`. Support byte ranges for seeking. The impact player falls back to a local video blob when a chapter jump needs the full file. The rendering code reads WGSL as text.
+All three film pages share `film37.css` and `film37.js`. The player loads the comparison video only on the comparison page. Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the films as `video/mp4` and their caption tracks as `text/vtt`. Support byte ranges for seeking. Each player falls back to a local video blob when a chapter jump needs the full file. The rendering code reads WGSL as text.
 
 Serve the binary assets byte-for-byte. The surface banks are split into four numbered parts each. The browser streams each bank in order and uploads one mip chain at a time. Keep the rig files, `chips34.bin` and all eight bank parts alongside the application. The JavaScript modules and workers use relative paths. Keep `physics.wasm`, `earth.wasm`, `earth-flow.wasm`, `earth-impact.wasm` and `range35.wasm` beside them. Earlier saved shifts request `earth-flow.wasm` for the previous soil solver or `earth-impact.wasm` for the impact release. Each has separate manual, backup and automatic slots. New shifts only load the current soil solver. Up to two facade workers run only during mesh preparation. The LiDAR workers run independently during a shift.
 
@@ -34,7 +35,7 @@ The optional display worker uses `tourDisplay40.js`, `screen40.js` and `motionCl
 
 ## Quick check after deployment
 
-1. Open the base URL. Choose **Impact film · 30s**, seek to **Soil flow** at 00:16, then use **Original trailer** to check **Physical AI Lab** at 00:40.
+1. Open the base URL. Choose **Impact film · 30s**, seek to **Soil flow** at 00:16.2, then use **Full trailer** to check **Physical AI Lab** at 00:40.
 2. Check **Bulldozer pass**, **Replay blade** and **Take control**. Open **Sensor explorer**, select a survey and switch between the roof scans.
 3. On WebGPU hardware, start **Guided tour** and take control. In Playground, open the block planner with **C** and the terrain brush with **B**.
 4. Open the Lab and test saving a shift in a disposable browser profile. Refresh and check for **Resume saved shift**.

@@ -16,6 +16,8 @@ Choose **Mixed**, **Brick** or **Concrete** before you start the tour. You can c
 
 The [impact film](https://sushilgr.github.io/earthworks/update.html) uses matching crane inputs in the original and updated alpha. Choose [Compare](https://sushilgr.github.io/earthworks/update.html#compare) to go straight to the split screen or [Rigging](https://sushilgr.github.io/earthworks/update.html#rigging) to inspect the linkage. Choosing a chapter updates the address so you can share it. **Try the brick wall** starts the same scenario in the live tour.
 
+The [one-minute trailer](https://sushilgr.github.io/earthworks/trailer.html) moves from [Playground](https://sushilgr.github.io/earthworks/trailer.html#playground) to [Physical AI Lab](https://sushilgr.github.io/earthworks/trailer.html#lab). Both the trailer and impact film play silently at 1080p and 60 FPS. Each film has optional English descriptions and a **Save MP4** link. The separate 18-second comparison covers earlier soil changes.
+
 ## Check frame timing
 
 Use the [full tour](https://sushilgr.github.io/earthworks/?tour=1&wall=brick&timing=1), [earthmoving](https://sushilgr.github.io/earthworks/?tour=soil&wall=brick&timing=1) or the [blade pass](https://sushilgr.github.io/earthworks/?tour=blade&wall=brick&timing=1). Start the full tour with **Start tour**. Keep that tab visible at normal speed and let the run finish. If the run is interrupted, use **Replay** for a fresh measurement.

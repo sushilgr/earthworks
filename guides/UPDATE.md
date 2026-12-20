@@ -15,9 +15,15 @@
 | [00:22](https://sushilgr.github.io/earthworks/update.html#materials) | Soil rolls up the steel and spills at the near corner. At 00:25 the blade lifts and the pile settles. |
 | [00:26.6](https://sushilgr.github.io/earthworks/update.html#light) | Low sunlight catches the dust stirred by the collapse. |
 
-The silent film uses 1080p WebGPU captures. The impact, comparison, excavator close-ups and two blade close-ups play at half speed. The remaining shots run at simulation speed. The movie is encoded at 30 FPS. Use the live player for timing.
+## How the films were captured
 
-The split screen compares [the first public alpha](https://github.com/sushilgr/earthworks/tree/1ac3bd752485c2d43642875bf901f66adce36030) with this update. Camera, seed 1729, lot, wall dimensions, material selection, control sequence and simulation times match. At 6.6 simulated seconds the two counters read **58** and **131**. The fine chips are separate. Both the solver and the shape of the fragments changed. The counts show how the wall broke apart, but they cannot establish physical accuracy on their own.
+The [30-second film](https://sushilgr.github.io/earthworks/update.html) contains 1,800 frames. The [one-minute trailer](https://sushilgr.github.io/earthworks/trailer.html) contains 3,600. Both use the [public WebGPU build](https://github.com/sushilgr/earthworks/tree/79314a8bb9f0d5bb23e4a23d08f704e3d0e74d72) and play silently at 1920 × 1080, 60 FPS. Each frame comes from a separately rendered simulation state. At normal speed the simulation advances four 240 Hz ticks between pictures. Half-speed close-ups use two ticks per picture. The camera and encoder can take longer than the simulated action. [Measure the interactive tour](#measure-playback) to check live performance.
+
+The split screen pairs [the first public alpha](https://github.com/sushilgr/earthworks/tree/1ac3bd752485c2d43642875bf901f66adce36030) with the current build. Both use seed 1729, the same lot, three-story brick wall, camera, crane inputs and simulation times. At 6.6 simulated seconds, the original has released **113 rigid pieces** and the update **130**. Both counts exclude small chips. The half-speed comparison evaluates contact every two ticks. This changes the result relative to the previous film and the four-tick live tour. Fragment shape and solver behavior also differ between builds. A piece count alone cannot establish physical accuracy.
+
+In the trailer, the [site planner](https://sushilgr.github.io/earthworks/trailer.html#design) changes the quarry depth, neighborhood and facade. The [terrain brush](https://sushilgr.github.io/earthworks/trailer.html#terrain) is a separate demonstration. The bucket and blade shots replay the same earthmoving sequence. The dozer pushes the soil that left the bucket.
+
+At [00:42.6](https://sushilgr.github.io/earthworks/trailer.html#sensors), the point cloud uses the camera’s RGB, optical depth and calibration. The four views that follow show the camera, depth, reference classes and an independent 360° roof scan from truck 01. The cyan overlay above left comes from the RGB-D rubble model. Compare it with the simulator’s labels below. All 384 sensor exposures were taken individually at matching camera and roof scan ticks. The film’s frame rate does not measure live sensor throughput.
 
 ## Granular soil
 
