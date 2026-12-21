@@ -7,6 +7,8 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 | Path under the site root | What opens |
 | --- | --- |
 | `start.html` | Main menu and links to both experiences |
+| `cinematic.html` | Soil & Impact, the 40-second captioned film at 1080p60. Includes a transcript, MP4 and timed text downloads. |
+| `cinematic.html#landing` | Secondary breakup on landing. The other chapter links use `#impact`, `#collapse`, `#rigging`, `#bucket`, `#pour`, `#blade` and `#spill`. |
 | `update.html` | 30-second impact film at 1080p60, chapter controls, English descriptions and MP4 download |
 | `update.html#compare` | Split screen at 00:03. Other chapter links use `#impact`, `#collapse`, `#rigging`, `#settle`, `#materials` or `#light`. |
 | `update.html#soil` | Earthmoving at 00:16. The scoop, pour, landing and blade pass share one continuous playback. |
@@ -25,7 +27,9 @@ The `docs/` directory is a self-contained static site. Publish it as a unit over
 
 ## Serving the assets
 
-All three film pages share `film37.css` and `film37.js`. The player loads the comparison video only on the comparison page. Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the films as `video/mp4` and their caption tracks as `text/vtt`. Support byte ranges for seeking. Each player falls back to a local video blob when a chapter jump needs the full file. The rendering code reads WGSL as text.
+All four film pages share `film37.css` and `film37.js`. Each page loads only its own movie. Keep `cinematic.css`, `cinematic.jpg`, `cinematic.mp4` and `cinematic.chapters.vtt` alongside the new page. Its English captions are part of the picture. The two files `cinematic.en.srt` and `cinematic.en.vtt` are downloads for editors and readers. Loading them over the video would duplicate the on-screen text.
+
+Keep filenames and case intact. Serve JavaScript as `text/javascript` or `application/javascript`, WebAssembly as `application/wasm`, the films as `video/mp4` and their caption tracks as `text/vtt`. Support byte ranges for seeking. Each player falls back to a local video blob when a chapter jump needs the full file. The rendering code reads WGSL as text.
 
 Serve the binary assets byte-for-byte. The surface banks are split into four numbered parts each. The browser streams each bank in order and uploads one mip chain at a time. Keep the rig files, `chips34.bin` and all eight bank parts alongside the application. The JavaScript modules and workers use relative paths. Keep `physics.wasm`, `earth.wasm`, `earth-flow.wasm`, `earth-impact.wasm` and `range35.wasm` beside them. Earlier saved shifts request `earth-flow.wasm` for the previous soil solver or `earth-impact.wasm` for the impact release. Each has separate manual, backup and automatic slots. New shifts only load the current soil solver. Up to two facade workers run only during mesh preparation. The LiDAR workers run independently during a shift.
 
@@ -35,7 +39,7 @@ The optional display worker uses `tourDisplay40.js`, `screen40.js` and `motionCl
 
 ## Quick check after deployment
 
-1. Open the base URL. Choose **Impact film · 30s**, seek to **Soil flow** at 00:16.2, then use **Full trailer** to check **Physical AI Lab** at 00:40.
+1. Open the base URL. Choose **Soil & Impact · 40s**, select **Pour** and reload the shared URL. Check that the pour opens near 00:23, the text appears once and the transcript and downloads work. Follow **Compare builds** to the earlier film. Its **Full trailer** link opens the one-minute cut with **Physical AI Lab** at 00:40.
 2. Check **Bulldozer pass**, **Replay blade** and **Take control**. Open **Sensor explorer**, select a survey and switch between the roof scans.
 3. On WebGPU hardware, start **Guided tour** and take control. In Playground, open the block planner with **C** and the terrain brush with **B**.
 4. Open the Lab and test saving a shift in a disposable browser profile. Refresh and check for **Resume saved shift**.

@@ -1,8 +1,31 @@
 # Soil and impact update
 
-[Watch the 30-second film](https://sushilgr.github.io/earthworks/update.html) · [Try the brick wall](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) · [Try concrete](https://sushilgr.github.io/earthworks/?tour=1&wall=concrete)
+[Watch Soil & Impact · 40s](https://sushilgr.github.io/earthworks/cinematic.html) · [Compare two builds · 30s](https://sushilgr.github.io/earthworks/update.html#compare) · [Try the brick wall](https://sushilgr.github.io/earthworks/?tour=1&wall=brick) · [Try concrete](https://sushilgr.github.io/earthworks/?tour=1&wall=concrete)
 
-## What to look for
+## The captioned film
+
+[Soil & Impact](https://sushilgr.github.io/earthworks/cinematic.html) follows the crane, excavator and dozer on one site. The machines leave their changes behind. Look for the remains of the wall behind the excavator and follow the dirt from the bucket to the blade.
+
+| Scene | What changed |
+| --- | --- |
+| [00:00 · Impact](https://sushilgr.github.io/earthworks/cinematic.html#impact) | Cracks branch from the point of contact. Houdini supplied 32 small chip shapes. The C++ solver determines which bonds break, how much energy is available and where chips can fly. |
+| [00:04.3 · Collapse](https://sushilgr.github.io/earthworks/cinematic.html#collapse) | The load on the surviving supports changes after the ball swings away. The next failure can start above the original strike. |
+| [00:09.5 · Landing](https://sushilgr.github.io/earthworks/cinematic.html#landing) | Some pieces stay connected through the fall. The impact on landing can separate them. Dust follows the moving debris. |
+| [00:14 · Rigging](https://sushilgr.github.io/earthworks/cinematic.html#rigging) | KineFX defines the joint hierarchy. The Houdini APEX rig solves the four-bar linkage, cylinder endpoints and hose guides. Watch the four lines flex as light moves over the exposed steel. |
+| [00:16.8 · Bucket](https://sushilgr.github.io/earthworks/cinematic.html#bucket) | Dirt enters at the cutting edge and moves deeper into the bowl as the bucket curls. The simulated load peaks at 1,500 kg in this take. |
+| [00:23 · Pour](https://sushilgr.github.io/earthworks/cinematic.html#pour) | Clumps break into smaller streams. Grains scatter on landing and move down the new slope. |
+| [00:27.3 · Blade](https://sushilgr.github.io/earthworks/cinematic.html#blade) | The dozer pushes the excavator’s pile. Soil climbs the curved blade, rolls forward and changes the resistance at the cutting edge. |
+| [00:31.9 · Spill](https://sushilgr.github.io/earthworks/cinematic.html#spill) | Soil escapes around the ends of the blade. The central bank settles between two low ridges as the machine reverses. |
+
+The film is a 40-second offline render of the WebGPU simulation. The camera follows the simulated machines. Multiple samples per frame soften reflections, shadows and focus. Selected shots use motion blur and slow motion, with the first contact at quarter speed. The closing shot changes the sun angle over the same site. The 4K camera frames were downsampled for a silent 1920 × 1080 film with 2,400 distinct frames. [Measure live playback](#measure-playback) to check interactive performance on your hardware.
+
+English captions travel with the [MP4](https://sushilgr.github.io/earthworks/cinematic.mp4). The [player](https://sushilgr.github.io/earthworks/cinematic.html) also has a transcript and timed text in [SRT](https://sushilgr.github.io/earthworks/cinematic.en.srt) and [WebVTT](https://sushilgr.github.io/earthworks/cinematic.en.vtt). Select a chapter and copy the address to share that moment.
+
+## The 30-second comparison
+
+The [comparison film](https://sushilgr.github.io/earthworks/update.html) keeps the earlier split screen and its original chapter links.
+
+### What to look for
 
 | Film time | Detail |
 | --- | --- |
@@ -15,7 +38,7 @@
 | [00:22](https://sushilgr.github.io/earthworks/update.html#materials) | Soil rolls up the steel and spills at the near corner. At 00:25 the blade lifts and the pile settles. |
 | [00:26.6](https://sushilgr.github.io/earthworks/update.html#light) | Low sunlight catches the dust stirred by the collapse. |
 
-## How the films were captured
+## How the comparison and trailer were captured
 
 The [30-second film](https://sushilgr.github.io/earthworks/update.html) contains 1,800 frames. The [one-minute trailer](https://sushilgr.github.io/earthworks/trailer.html) contains 3,600. Both use the [public WebGPU build](https://github.com/sushilgr/earthworks/tree/79314a8bb9f0d5bb23e4a23d08f704e3d0e74d72) and play silently at 1920 × 1080, 60 FPS. Each frame comes from a separately rendered simulation state. At normal speed the simulation advances four 240 Hz ticks between pictures. Half-speed close-ups use two ticks per picture. The camera and encoder can take longer than the simulated action. [Measure the interactive tour](#measure-playback) to check live performance.
 

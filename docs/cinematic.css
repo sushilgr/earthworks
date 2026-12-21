@@ -1,0 +1,39 @@
+/* Let the picture keep its full width on phones. Reserve space for the changing scene notes. */
+.eight + #description { margin-top: 10px; min-height: 2.95em; }
+h1 { white-space: nowrap; }
+h1 span { padding-left: 1em; margin-left: .55em; border-left: 1px solid var(--hair); }
+footer div { column-gap: clamp(13px, 1.7vw, 22px); }
+footer .extra { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+footer .extra > span { white-space: nowrap; }
+footer .extra a { color: var(--tone); white-space: nowrap; }
+details { border-top: 1px solid #343c38; margin-top: 17px; font-size: 15px; line-height: 1.5; }
+summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: 14px 0; }
+summary::marker { color: var(--tone); }
+summary:hover { color: var(--paper); }
+summary:focus-visible { outline: 3px solid var(--tone); outline-offset: 2px; }
+details > p { color: var(--muted); margin-bottom: 8px; }
+details ol { list-style: none; padding: 0; margin: 0; }
+details li { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; padding: 14px 0; border-top: 1px solid #303932; }
+details time { font: 550 13px/1.8 ui-monospace, 'SFMono-Regular', Consolas, monospace; color: var(--tone); }
+details strong { font-weight: 630; }
+details li p { color: #d3d9d5; }
+@media(max-width: 860px) {
+  footer { row-gap: 16px; }
+  .eight button { min-height: 51px; }
+}
+@media(max-width: 650px) {
+  .eight + #description { min-height: 4.5em; margin: 12px 2px; }
+  .extra, .extra a { font-size: clamp(10px, 2.75vw, 11px); letter-spacing: .5px; }
+  footer div { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; gap: 0 10px; }
+  footer div a { display: flex; align-items: center; min-height: 43px; }
+  footer .extra { width: 100%; justify-content: space-between; }
+  footer { gap: 4px; padding-top: 7px; }
+  details li { grid-template-columns: 4.5em 1fr; }
+}
+@media(max-width: 385px) {
+  .brand { font-size: 19px; }
+  h1 { letter-spacing: .3px; }
+  h1 span { padding-left: .65em; margin-left: .35em; }
+  footer div a { font-size: 13px; }
+  .eight + #description { min-height: 5.9em; }
+}

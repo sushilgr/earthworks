@@ -1,6 +1,8 @@
 # Play Earthworks
 
-For live play, use a desktop keyboard and pointer with a current WebGPU-capable browser such as Chrome. **Impact film · 30s**, **Watch trailer** and **Sensor explorer** work without WebGPU.
+For live play, use a desktop keyboard and pointer with a current WebGPU-capable browser such as Chrome. **Soil & Impact · 40s**, **Watch trailer** and **Sensor explorer** work without WebGPU.
+
+On the menu, choose [Soil & Impact · 40s](https://sushilgr.github.io/earthworks/cinematic.html) under **Playground**. The silent film has English captions built into the picture. Choose **Landing** to follow the falling wall, **Bucket** to watch the cut or **Spill** for the ridges at the blade. Each button gives you a link you can copy from the address bar. Open **English transcript** below the player to read the captions or save the timed text. **Compare builds** opens the earlier split screen.
 
 Choose [Bulldozer pass](https://sushilgr.github.io/earthworks/?tour=blade&wall=brick) to start just as the blade reaches loose fill. The excavator prepares the ground while the site loads. Press **I** to see the force, rolling mass and cumulative spill from each end of the rolling layer. The last two numbers count material that has crossed a corner, including any dirt pushed twice.
 
@@ -16,7 +18,7 @@ Choose **Mixed**, **Brick** or **Concrete** before you start the tour. You can c
 
 The [impact film](https://sushilgr.github.io/earthworks/update.html) uses matching crane inputs in the original and updated alpha. Choose [Compare](https://sushilgr.github.io/earthworks/update.html#compare) to go straight to the split screen or [Rigging](https://sushilgr.github.io/earthworks/update.html#rigging) to inspect the linkage. Choosing a chapter updates the address so you can share it. **Try the brick wall** starts the same scenario in the live tour.
 
-The [one-minute trailer](https://sushilgr.github.io/earthworks/trailer.html) moves from [Playground](https://sushilgr.github.io/earthworks/trailer.html#playground) to [Physical AI Lab](https://sushilgr.github.io/earthworks/trailer.html#lab). Both the trailer and impact film play silently at 1080p and 60 FPS. Each film has optional English descriptions and a **Save MP4** link. The separate 18-second comparison covers earlier soil changes.
+The [one-minute trailer](https://sushilgr.github.io/earthworks/trailer.html) moves from [Playground](https://sushilgr.github.io/earthworks/trailer.html#playground) to [Physical AI Lab](https://sushilgr.github.io/earthworks/trailer.html#lab). Both the trailer and impact film play silently at 1080p and 60 FPS. Those two films have optional English descriptions and a **Save MP4** link. The separate 18-second comparison covers earlier soil changes.
 
 ## Check frame timing
 

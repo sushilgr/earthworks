@@ -2,11 +2,13 @@
 
 **A physics-driven world where people can play, machines can learn, and both can reshape the environment.**
 
-[![A steel wrecking ball breaks through the brickwork of a waterfront building. Watch the 30-second impact film.](docs/update.jpg)](https://sushilgr.github.io/earthworks/update.html)
+[![Watch Soil & Impact, a 40-second film. A wrecking ball strikes a brick building as the upper wall breaks into falling sections.](docs/cinematic.jpg)](https://sushilgr.github.io/earthworks/cinematic.html)
 
-**[Play Earthworks](https://sushilgr.github.io/earthworks/) · [Soil and impact · 30s](https://sushilgr.github.io/earthworks/update.html) · [Full trailer · 60s](https://sushilgr.github.io/earthworks/trailer.html) · [Explore the sensors](https://sushilgr.github.io/earthworks/sensor28.html)**
+**[Play Earthworks](https://sushilgr.github.io/earthworks/) · [Soil & Impact · 40s](https://sushilgr.github.io/earthworks/cinematic.html) · [Full trailer · 60s](https://sushilgr.github.io/earthworks/trailer.html) · [Explore the sensors](https://sushilgr.github.io/earthworks/sensor28.html)**
 
-Both films play silently at **1080p, 60 FPS**. Jump to [demolition](https://sushilgr.github.io/earthworks/trailer.html#demolition), [soil rolling up the blade](https://sushilgr.github.io/earthworks/trailer.html#blade) or [synchronized sensor views](https://sushilgr.github.io/earthworks/trailer.html#sensors). Each player includes chapter links, optional English descriptions and an MP4 download.
+**Soil & Impact** follows one site from the wrecking ball’s first strike to the last pass of the dozer. Watch [falling sections split on landing](https://sushilgr.github.io/earthworks/cinematic.html#landing), the [bucket fill from the teeth](https://sushilgr.github.io/earthworks/cinematic.html#bucket) and the [blade reshape the same pile](https://sushilgr.github.io/earthworks/cinematic.html#blade). The silent film plays at **1080p, 60 FPS** with English captions in the picture. [Download the MP4](https://sushilgr.github.io/earthworks/cinematic.mp4) · [Film notes](guides/UPDATE.md#the-captioned-film)
+
+For a closer comparison, see the [same strike in two builds](https://sushilgr.github.io/earthworks/update.html#compare) or [two versions of the soil simulation](https://sushilgr.github.io/earthworks/soil.html). The [one-minute trailer](https://sushilgr.github.io/earthworks/trailer.html) takes the story into the Physical AI Lab with [synchronized sensor views](https://sushilgr.github.io/earthworks/trailer.html#sensors).
 
 What happens after the wall comes down? An excavator can load the fallen masonry into a truck. A dozer can push loose material off the road. The crew has to survey the site again because its own work changes the next route.
 
@@ -47,7 +49,7 @@ In the Lab, synchronized RGB, depth, segmentation and two virtual roof LiDARs le
 
 ## Run locally
 
-This repository contains the **public browser edition**, including compiled physics, assets, fitted models, the sensor replay and all three films. The Unreal project, Houdini authoring scenes and training archives are outside this distribution.
+This repository contains the **public browser edition**, including compiled physics, assets, fitted models, the sensor replay and all four films. The Unreal project, Houdini authoring scenes and training archives are outside this distribution.
 
 ```sh
 git clone https://github.com/sushilgr/earthworks.git
